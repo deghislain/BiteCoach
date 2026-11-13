@@ -1,0 +1,28 @@
+# Android / Gradle
+*.iml
+.gradle/
+.idea/
+local.properties
+.DS_Store
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Google Services (contains project keys — add your own)
+app/google-services.json
+
+# Release keystore — never commit
+*.jks
+*.keystore
+
+# Generated Room schema exports (commit these in a real project)
+**/schemas/
+
+# Lint outputs
+lint-results*.xml
+lint-results*.html
+
+# Bob workspace metadata
+.bob/
+docs/

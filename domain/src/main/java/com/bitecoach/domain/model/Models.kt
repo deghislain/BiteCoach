@@ -1,0 +1,90 @@
+package com.bitecoach.domain.model
+
+import kotlinx.serialization.Serializable
+
+/**
+ * Core domain models — plain Kotlin data classes, no Android/Room dependencies.
+ */
+
+enum class DietGoal { EAT_HEALTHIER, LOSE_WEIGHT, GAIN_WEIGHT }
+
+data class User(
+    val id: String,              // Firebase UID
+    val email: String,
+    val name: String,
+    val age: Int,
+    val weightKg: Double,
+    val illnesses: List<String> = emptyList(),
+    val dietGoal: DietGoal      = DietGoal.EAT_HEALTHIER,
+    val familyMembers: List<FamilyMember> = emptyList(),
+)
+
+data class FamilyMember(
+    val id: Long   = 0,
+    val userId: String,
+    val name: String,
+    val age: Int,
+    val weightKg: Double,
+)
+
+@Serializable
+data class NutritionFacts(
+    val calories: Double    = 0.0,  // kcal per serving
+    val fatG: Double        = 0.0,
+    val saturatedFatG: Double = 0.0,
+    val sugarG: Double      = 0.0,
+    val saltG: Double       = 0.0,
+    val proteinG: Double    = 0.0,
+    val carbsG: Double      = 0.0,
+    val fibreG: Double      = 0.0,
+    val servingSizeG: Double = 100.0,
+)
+
+data class Product(
+    val id: Long              = 0,
+    val userId: String,
+    val name: String,
+    val description: String   = "",
+    val price: Double,
+    val storeName: String,
+    val quantity: String,       // e.g. "1 kg", "500 ml"
+    val nutritionFacts: NutritionFacts? = null,
+    val labelImagePath: String? = null,
+    val createdAt: Long         = System.currentTimeMillis(),
+)
+
+data class GroceryList(
+    val id: Long              = 0,
+    val userId: String,
+    val name: String,
+    val createdDate: Long,       // epoch millis
+)
+
+data class ListItem(
+    val id: Long              = 0,
+    val listId: Long,
+    val product: Product,
+    val qtyOrdered: Int       = 1,
+)
+
+data class PriceDeal(
+    val id: Long              = 0,
+    val userId: String,
+    val productName: String,
+    val storeName: String,
+    val originalPrice: Double,
+    val dealPrice: Double,
+    val scrapedAt: Long        = System.currentTimeMillis(),
+)
+
+/** Recommendation card surfaced to the user. */
+data class Recommendation(
+    val type: RecommendationType,
+    val title: String,
+    val body: String,
+    val productName: String? = null,
+    val storeName: String?   = null,
+    val saving: Double?      = null,
+)
+
+enum class RecommendationType { DIET, PRICE }
