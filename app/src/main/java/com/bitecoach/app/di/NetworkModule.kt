@@ -1,30 +1,26 @@
 package com.bitecoach.app.di
 
-import android.content.Context
-import androidx.security.crypto.EncryptedSharedPreferences
-import androidx.security.crypto.MasterKey
+import com.bitecoach.data.network.AuthInterceptor
 import com.bitecoach.data.network.BiteCoachApiService
-import com.bitecoach.data.security.SecureTokenStore
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
-import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import kotlinx.serialization.json.Json
 import okhttp3.CertificatePinner
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
-import kotlinx.serialization.json.Json
-import okhttp3.MediaType.Companion.toMediaType
 import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
 
-    private const val BASE_URL = "https://us-central1-bitecoach.cloudfunctions.net/"
-    private const val CLOUD_FUNCTION_HOST = "us-central1-bitecoach.cloudfunctions.net"
+    private const val BASE_URL             = "https://us-central1-bitecoach.cloudfunctions.net/"
+    private const val CLOUD_FUNCTION_HOST  = "us-central1-bitecoach.cloudfunctions.net"
 
     @Provides
     @Singleton
@@ -37,7 +33,8 @@ object NetworkModule {
     @Singleton
     fun provideCertificatePinner(): CertificatePinner =
         CertificatePinner.Builder()
-            // Replace sha256 hash with actual pin after first build/deploy
+            // Replace sha256 hash with the real pin after first Cloud Function deploy.
+            // See README.md § "Certificate Pinning" for the openssl command.
             .add(CLOUD_FUNCTION_HOST, "sha256/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")
             .build()
 
@@ -45,9 +42,9 @@ object NetworkModule {
     @Singleton
     fun provideOkHttpClient(
         certificatePinner: CertificatePinner,
+        authInterceptor: AuthInterceptor,
     ): OkHttpClient {
         val logging = HttpLoggingInterceptor().apply {
-            // Only log body in debug builds; release builds use NONE
             level = if (com.bitecoach.app.BuildConfig.DEBUG)
                 HttpLoggingInterceptor.Level.BODY
             else
@@ -55,6 +52,7 @@ object NetworkModule {
         }
         return OkHttpClient.Builder()
             .certificatePinner(certificatePinner)
+            .addInterceptor(authInterceptor)   // attaches Firebase Bearer token
             .addInterceptor(logging)
             .build()
     }
