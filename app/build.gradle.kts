@@ -76,6 +76,11 @@ dependencies {
     implementation(project(":core:ui"))
     implementation(project(":core:common"))
 
+    // AppCompat (required for Theme.AppCompat which Compose + enableEdgeToEdge needs)
+    implementation(libs.appcompat)
+    // SplashScreen compat — eliminates the black window before first Compose frame
+    implementation(libs.core.splashscreen)
+
     // Core
     implementation(libs.core.ktx)
     implementation(libs.lifecycle.runtime)

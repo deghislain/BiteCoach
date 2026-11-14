@@ -1,4 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Launcher adaptive icon background — branded green -->
     <color name="ic_launcher_background">#2E7D32</color>
+
+    <!--
+        Activity window background color.
+        Matches BiteCoachTheme LightColors.background (#FAFAFA) so the system
+        window is never visibly black before the first Compose frame is drawn.
+        Dark-mode variant lives in res/values-night/colors.xml.
+    -->
+    <color name="surface_background">#FAFAFA</color>
 </resources>

@@ -14,8 +14,8 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class CreateListState(
-    val isLoading: Boolean = false,
-    val error: String?     = null,
+    val isLoading: Boolean   = false,
+    val error: String?       = null,
     val createdListId: Long? = null,
 )
 
@@ -51,6 +51,21 @@ class GroceryViewModel @Inject constructor(
 
     fun itemsForList(listId: Long): Flow<List<ListItem>> =
         groceryRepository.getItemsForList(listId)
+
+    fun totalPriceForList(listId: Long): Flow<Double> =
+        groceryRepository.observeListTotalPrice(listId)
+
+    fun removeItem(itemId: Long) {
+        viewModelScope.launch {
+            runCatching { groceryRepository.removeItemFromList(itemId) }
+        }
+    }
+
+    fun deleteList(listId: Long) {
+        viewModelScope.launch {
+            runCatching { groceryRepository.deleteList(listId) }
+        }
+    }
 
     fun dealsForList(listId: Long): Flow<List<PriceDeal>> =
         groceryRepository.getItemsForList(listId)

@@ -4,12 +4,16 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.bitecoach.data.worker.PriceScrapeWorker
+import com.bitecoach.domain.model.StoreUrl
 import com.bitecoach.domain.repository.AuthRepository
+import com.bitecoach.domain.repository.StoreUrlRepository
 import com.bitecoach.domain.usecase.LogoutUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -19,10 +23,19 @@ data class SettingsUiState(val loggedOut: Boolean = false)
 class SettingsViewModel @Inject constructor(
     application: Application,
     private val logoutUseCase: LogoutUseCase,
+    private val storeUrlRepository: StoreUrlRepository,
+    private val authRepository: AuthRepository,
 ) : AndroidViewModel(application) {
+
+    private val userId get() = authRepository.currentUserId() ?: ""
 
     private val _uiState = MutableStateFlow(SettingsUiState())
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
+
+    /** Reactive list of stores the user has added for price scraping. */
+    val storeUrls: StateFlow<List<StoreUrl>> =
+        storeUrlRepository.getStoresForUser(userId)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun logout() {
         viewModelScope.launch {
@@ -33,5 +46,21 @@ class SettingsViewModel @Inject constructor(
 
     fun scheduleWeeklyScrape() {
         PriceScrapeWorker.schedule(getApplication())
+    }
+
+    fun addStore(storeName: String, storeUrl: String) {
+        viewModelScope.launch {
+            runCatching {
+                storeUrlRepository.addStore(
+                    StoreUrl(userId = userId, storeName = storeName.trim(), storeUrl = storeUrl.trim())
+                )
+            }
+        }
+    }
+
+    fun removeStore(storeUrlId: Long) {
+        viewModelScope.launch {
+            runCatching { storeUrlRepository.removeStore(storeUrlId) }
+        }
     }
 }

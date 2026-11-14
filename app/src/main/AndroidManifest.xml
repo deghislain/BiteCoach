@@ -48,11 +48,16 @@
             requiring a full Activity recreation, so we handle these ourselves.
             resizeableActivity: opt-in to multi-window and free-form on tablets.
         -->
+        <!--
+            android:theme points to Theme.BiteCoach.Splash (which has postSplashScreenTheme
+            set to Theme.BiteCoach). installSplashScreen() in MainActivity switches to the
+            base theme before setContent, so Compose always sees Theme.BiteCoach.
+        -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustResize"
-            android:theme="@style/Theme.BiteCoach"
+            android:theme="@style/Theme.BiteCoach.Splash"
             android:resizeableActivity="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation">
             <intent-filter>

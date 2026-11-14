@@ -1,5 +1,8 @@
 package com.bitecoach.app.ui.grocery
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -7,13 +10,18 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.bitecoach.domain.model.GroceryList
+import com.bitecoach.domain.model.ListItem
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -124,8 +132,9 @@ fun ListDetailScreen(
     onBack: () -> Unit,
     viewModel: GroceryViewModel = hiltViewModel(),
 ) {
-    val items by viewModel.itemsForList(listId).collectAsState(initial = emptyList())
-    val deals by viewModel.dealsForList(listId).collectAsState(initial = emptyList())
+    val items      by viewModel.itemsForList(listId).collectAsState(initial = emptyList())
+    val deals      by viewModel.dealsForList(listId).collectAsState(initial = emptyList())
+    val totalPrice by viewModel.totalPriceForList(listId).collectAsState(initial = 0.0)
 
     Scaffold(
         topBar = {
@@ -143,12 +152,14 @@ fun ListDetailScreen(
         },
     ) { padding ->
         LazyColumn(contentPadding = padding, modifier = Modifier.fillMaxSize()) {
+
+            // ── Deal banners ──────────────────────────────────────────────
             if (deals.isNotEmpty()) {
                 item {
                     Surface(
-                        color  = MaterialTheme.colorScheme.primaryContainer,
+                        color    = MaterialTheme.colorScheme.primaryContainer,
                         modifier = Modifier.fillMaxWidth().padding(8.dp),
-                        shape  = MaterialTheme.shapes.medium,
+                        shape    = MaterialTheme.shapes.medium,
                     ) {
                         Column(Modifier.padding(12.dp)) {
                             Text("💰 Price deals available!", style = MaterialTheme.typography.titleSmall)
@@ -160,14 +171,74 @@ fun ListDetailScreen(
                     }
                 }
             }
+
+            // ── Items with swipe-to-delete ────────────────────────────────
             items(items, key = { it.id }) { item ->
-                ListItem(
-                    headlineContent   = { Text(item.product.name) },
-                    supportingContent = { Text("${item.product.storeName} · €${item.product.price} · qty ${item.qtyOrdered}") },
-                    trailingContent   = { Text(item.product.quantity) },
+                SwipeToDeleteItem(
+                    item     = item,
+                    onDelete = { viewModel.removeItem(item.id) },
                 )
                 HorizontalDivider()
             }
+
+            // ── Total price footer ────────────────────────────────────────
+            if (items.isNotEmpty()) {
+                item {
+                    ListItem(
+                        headlineContent = {
+                            Text(
+                                "Total: €${"%.2f".format(totalPrice)}",
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                        },
+                        modifier = Modifier.background(MaterialTheme.colorScheme.surfaceVariant),
+                    )
+                }
+            }
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SwipeToDeleteItem(item: ListItem, onDelete: () -> Unit) {
+    val dismissState = rememberSwipeToDismissBoxState(
+        confirmValueChange = { it == SwipeToDismissBoxValue.EndToStart },
+    )
+
+    LaunchedEffect(dismissState.currentValue) {
+        if (dismissState.currentValue == SwipeToDismissBoxValue.EndToStart) {
+            onDelete()
+        }
+    }
+
+    SwipeToDismissBox(
+        state            = dismissState,
+        backgroundContent = {
+            val color by animateColorAsState(
+                targetValue = if (dismissState.targetValue == SwipeToDismissBoxValue.EndToStart)
+                    MaterialTheme.colorScheme.errorContainer
+                else
+                    Color.Transparent,
+                label = "swipe_bg",
+            )
+            Box(
+                Modifier.fillMaxSize().background(color).padding(end = 20.dp),
+                contentAlignment = Alignment.CenterEnd,
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Delete,
+                    contentDescription = "Delete",
+                    tint = MaterialTheme.colorScheme.onErrorContainer,
+                )
+            }
+        },
+        enableDismissFromStartToEnd = false,
+    ) {
+        ListItem(
+            headlineContent   = { Text(item.product.name) },
+            supportingContent = { Text("${item.product.storeName} · €${"%.2f".format(item.product.price)} · qty ${item.qtyOrdered}") },
+            trailingContent   = { Text(item.product.quantity) },
+        )
     }
 }

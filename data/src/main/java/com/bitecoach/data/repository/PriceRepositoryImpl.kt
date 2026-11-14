@@ -22,4 +22,8 @@ class PriceRepositoryImpl @Inject constructor(
 
     override fun getDealsForProduct(userId: String, productName: String): Flow<List<PriceDeal>> =
         priceDealDao.observeForProduct(userId, productName).map { it.map { e -> e.toDomain() } }
+
+    override suspend fun purgeOlderThan(userId: String, beforeEpoch: Long) {
+        priceDealDao.purgeOlderThan(userId, beforeEpoch)
+    }
 }

@@ -12,6 +12,7 @@ import com.bitecoach.data.local.entity.GroceryListEntity
 import com.bitecoach.data.local.entity.ListItemEntity
 import com.bitecoach.data.local.entity.PriceDealEntity
 import com.bitecoach.data.local.entity.ProductEntity
+import com.bitecoach.data.local.entity.StoreUrlEntity
 import com.bitecoach.data.local.entity.UserEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -46,15 +47,33 @@ interface FamilyMemberDao {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// ProductDao  — FTS5 autocomplete + standard CRUD
+// ProductDao  — FTS4-backed autocomplete + standard CRUD
 // ─────────────────────────────────────────────────────────────────────────────
 @Dao
 interface ProductDao {
     @Upsert
     suspend fun upsert(product: ProductEntity): Long
 
+    /**
+     * FTS full-text search using the products_fts virtual table.
+     * Appends '*' so partial prefixes match (e.g. "app" matches "apple").
+     */
+    @Query("""
+        SELECT p.* FROM products p
+        INNER JOIN products_fts fts ON p.rowid = fts.rowid
+        WHERE fts.name MATCH :query || '*'
+          AND p.userId = :userId
+        ORDER BY p.name ASC
+        LIMIT 20
+    """)
+    fun searchFts(userId: String, query: String): Flow<List<ProductEntity>>
+
+    /**
+     * Fallback LIKE search used when query is too short for FTS (< 2 chars)
+     * or as a safety net on devices with restricted SQLite builds.
+     */
     @Query("SELECT * FROM products WHERE userId = :userId AND name LIKE '%' || :query || '%' ORDER BY name ASC")
-    fun search(userId: String, query: String): Flow<List<ProductEntity>>
+    fun searchLike(userId: String, query: String): Flow<List<ProductEntity>>
 
     @Query("SELECT * FROM products WHERE userId = :userId ORDER BY createdAt DESC")
     fun observeAll(userId: String): Flow<List<ProductEntity>>
@@ -79,6 +98,9 @@ interface GroceryListDao {
 
     @Query("SELECT * FROM grocery_lists WHERE userId = :userId AND createdDate >= :fromEpoch")
     fun observeInRange(userId: String, fromEpoch: Long): Flow<List<GroceryListEntity>>
+
+    @Query("DELETE FROM grocery_lists WHERE listId = :listId")
+    suspend fun deleteById(listId: Long)
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -97,8 +119,20 @@ interface ListItemDao {
     """)
     fun observeItemsForList(listId: Long): Flow<List<ListItemWithProduct>>
 
+    @Query("DELETE FROM list_items WHERE itemId = :itemId")
+    suspend fun deleteById(itemId: Long)
+
     @Delete
     suspend fun delete(item: ListItemEntity)
+
+    /** Sum of price × quantity for all items in a list. */
+    @Query("""
+        SELECT COALESCE(SUM(p.price * li.qtyOrdered), 0.0)
+        FROM list_items li
+        INNER JOIN products p ON li.productId = p.productId
+        WHERE li.listId = :listId
+    """)
+    fun observeTotalPrice(listId: Long): Flow<Double>
 }
 
 /** Flat join result for a list item + its product. */
@@ -132,4 +166,23 @@ interface PriceDealDao {
 
     @Query("SELECT * FROM price_deals WHERE userId = :userId AND productName = :productName ORDER BY dealPrice ASC")
     fun observeForProduct(userId: String, productName: String): Flow<List<PriceDealEntity>>
+
+    /** Delete deals older than [beforeEpoch] to prevent unbounded growth. */
+    @Query("DELETE FROM price_deals WHERE userId = :userId AND scrapedAt < :beforeEpoch")
+    suspend fun purgeOlderThan(userId: String, beforeEpoch: Long)
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// StoreUrlDao  — CRUD for user-managed store URLs (Phase 5.9)
+// ─────────────────────────────────────────────────────────────────────────────
+@Dao
+interface StoreUrlDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(storeUrl: StoreUrlEntity): Long
+
+    @Query("SELECT * FROM store_urls WHERE userId = :userId ORDER BY storeName ASC")
+    fun observeForUser(userId: String): Flow<List<StoreUrlEntity>>
+
+    @Query("DELETE FROM store_urls WHERE storeUrlId = :id")
+    suspend fun deleteById(id: Long)
 }

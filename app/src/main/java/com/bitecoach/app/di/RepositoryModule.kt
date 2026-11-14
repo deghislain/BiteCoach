@@ -4,11 +4,13 @@ import com.bitecoach.data.repository.GroceryRepositoryImpl
 import com.bitecoach.data.repository.GroqRepositoryImpl
 import com.bitecoach.data.repository.PriceRepositoryImpl
 import com.bitecoach.data.repository.ProductRepositoryImpl
+import com.bitecoach.data.repository.StoreUrlRepositoryImpl
 import com.bitecoach.data.repository.UserRepositoryImpl
 import com.bitecoach.domain.repository.GroceryRepository
 import com.bitecoach.domain.repository.GroqRepository
 import com.bitecoach.domain.repository.PriceRepository
 import com.bitecoach.domain.repository.ProductRepository
+import com.bitecoach.domain.repository.StoreUrlRepository
 import com.bitecoach.domain.repository.UserRepository
 import dagger.Binds
 import dagger.Module
@@ -37,4 +39,7 @@ abstract class RepositoryModule {
 
     @Binds @Singleton
     abstract fun bindGroqRepository(impl: GroqRepositoryImpl): GroqRepository
+
+    @Binds @Singleton
+    abstract fun bindStoreUrlRepository(impl: StoreUrlRepositoryImpl): StoreUrlRepository
 }

@@ -1,3 +1,35 @@
-<resources xmlns:tools="http://schemas.android.com/tools">
-    <style name="Theme.BiteCoach" parent="android:Theme.Material.Light.NoActionBar" />
+<resources>
+    <!--
+        Base activity theme.
+
+        IMPORTANT: must extend Theme.AppCompat (or Material Components) — NOT
+        android:Theme.Material. Compose with enableEdgeToEdge() requires an
+        AppCompat-based host theme. The old android:Theme.Material.Light theme
+        caused the Activity window background to be drawn black before the first
+        Compose frame, producing the visible black-screen flash on launch.
+
+        windowBackground is set to the app surface color (#FAFAFA) so the system
+        window is never visibly black. The SplashScreen API replaces this with the
+        branded splash before Compose takes over.
+
+        windowActionBar / windowNoTitle are set to suppress the framework toolbar —
+        all navigation chrome is handled by Compose.
+    -->
+    <style name="Theme.BiteCoach" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/surface_background</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
+    <!--
+        Splash screen theme — used only for the launch window via
+        android:theme on <activity> and installSplashScreen().
+        Keeps the branded green background while Compose initialises.
+    -->
+    <style name="Theme.BiteCoach.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/ic_launcher_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.BiteCoach</item>
+    </style>
 </resources>

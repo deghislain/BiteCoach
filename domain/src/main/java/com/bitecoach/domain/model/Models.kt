@@ -77,6 +77,15 @@ data class PriceDeal(
     val scrapedAt: Long        = System.currentTimeMillis(),
 )
 
+/** A store website the scraper should target for price deals. */
+data class StoreUrl(
+    val id: Long        = 0,
+    val userId: String,
+    val storeName: String,
+    val storeUrl: String,
+    val createdAt: Long = System.currentTimeMillis(),
+)
+
 /** Recommendation card surfaced to the user. */
 data class Recommendation(
     val type: RecommendationType,

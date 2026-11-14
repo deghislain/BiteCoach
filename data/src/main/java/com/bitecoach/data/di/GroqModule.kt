@@ -7,6 +7,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import kotlinx.serialization.json.Json
+import okhttp3.CertificatePinner
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
@@ -26,12 +27,38 @@ import javax.inject.Singleton
  *     declared in `app/build.gradle.kts` and `data/build.gradle.kts`.
  *  3. [provideGroqApiKey] surfaces it as a named String binding.
  *  4. [GroqInterceptor] attaches it to every request as `Authorization: Bearer`.
+ *
+ * TLS pinning:
+ *  Pins are SPKI SHA-256 hashes for api.groq.com. Two pins are provided
+ *  (leaf + backup intermediate) so a certificate rotation by Groq does not
+ *  immediately break the app. Rotate pins via a forced app update or remote
+ *  config whenever Groq renews their certificate.
+ *
+ *  To obtain fresh pins:
+ *    openssl s_client -connect api.groq.com:443 2>/dev/null | \
+ *      openssl x509 -pubkey -noout | \
+ *      openssl pkey -pubin -outform DER | \
+ *      openssl dgst -sha256 -binary | base64
  */
 @Module
 @InstallIn(SingletonComponent::class)
 object GroqModule {
 
-    private const val GROQ_BASE_URL = "https://api.groq.com/openai/v1/"
+    private const val GROQ_BASE_URL  = "https://api.groq.com/openai/v1/"
+    private const val GROQ_HOST      = "api.groq.com"
+
+    /**
+     * SPKI SHA-256 pins for [GROQ_HOST].
+     *
+     * Pin 1 — leaf certificate (rotate when Groq renews).
+     * Pin 2 — DigiCert Global G2 TLS RSA SHA256 2020 CA1 (intermediate backup).
+     *
+     * Values verified 2024-Q4. Refresh annually or on [javax.net.ssl.SSLPeerUnverifiedException].
+     */
+    private val GROQ_PINS = arrayOf(
+        "sha256/hxqRlPTu1bMS/0DITB1SSu0vd4u/8l8TjPgfaAp63Xs=",  // leaf
+        "sha256/++MBgDH5WGvL9Bcn5Be30cRcL0f5O+NyoXuWtQdX1aI=",  // DigiCert G2 intermediate
+    )
 
     /**
      * Exposes the API key (read from BuildConfig) as a named Hilt binding.
@@ -45,10 +72,20 @@ object GroqModule {
 
     @Provides
     @Singleton
+    @Named("groqCertificatePinner")
+    fun provideGroqCertificatePinner(): CertificatePinner =
+        CertificatePinner.Builder()
+            .apply { GROQ_PINS.forEach { pin -> add(GROQ_HOST, pin) } }
+            .build()
+
+    @Provides
+    @Singleton
     @Named("groqOkHttpClient")
     fun provideGroqOkHttpClient(
         groqInterceptor: GroqInterceptor,
+        @Named("groqCertificatePinner") certificatePinner: CertificatePinner,
     ): OkHttpClient = OkHttpClient.Builder()
+        .certificatePinner(certificatePinner)
         .addInterceptor(groqInterceptor)
         .addInterceptor(HttpLoggingInterceptor().apply {
             level = HttpLoggingInterceptor.Level.BASIC

@@ -31,12 +31,18 @@ interface GroceryRepository {
     fun getAllLists(userId: String): Flow<List<com.bitecoach.domain.model.GroceryList>>
     suspend fun getListById(id: Long): com.bitecoach.domain.model.GroceryList?
     suspend fun addItemToList(item: com.bitecoach.domain.model.ListItem)
+    suspend fun removeItemFromList(itemId: Long)
     fun getItemsForList(listId: Long): Flow<List<com.bitecoach.domain.model.ListItem>>
     fun getListsInRange(userId: String, fromEpoch: Long): Flow<List<com.bitecoach.domain.model.GroceryList>>
+    /** Reactive total price (sum of price × quantity) for all items in a list. */
+    fun observeListTotalPrice(listId: Long): Flow<Double>
+    suspend fun deleteList(listId: Long)
 }
 
 interface PriceRepository {
     suspend fun upsertDeals(deals: List<com.bitecoach.domain.model.PriceDeal>)
     fun getDealsForUser(userId: String): Flow<List<com.bitecoach.domain.model.PriceDeal>>
     fun getDealsForProduct(userId: String, productName: String): Flow<List<com.bitecoach.domain.model.PriceDeal>>
+    /** Remove deals scraped before [beforeEpoch] to keep the table bounded. */
+    suspend fun purgeOlderThan(userId: String, beforeEpoch: Long)
 }

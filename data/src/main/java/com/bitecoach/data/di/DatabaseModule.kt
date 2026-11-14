@@ -26,7 +26,8 @@ object DatabaseModule {
         val factory    = SupportFactory(passphrase)
         return Room.databaseBuilder(context, BiteCoachDatabase::class.java, "bitecoach.db")
             .openHelperFactory(factory)
-            .fallbackToDestructiveMigration()
+            .addMigrations(BiteCoachDatabase.MIGRATION_1_2)
+            .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
             .build()
     }
 
@@ -36,4 +37,5 @@ object DatabaseModule {
     @Provides fun provideGroceryListDao(db: BiteCoachDatabase)  = db.groceryListDao()
     @Provides fun provideListItemDao(db: BiteCoachDatabase)     = db.listItemDao()
     @Provides fun providePriceDealDao(db: BiteCoachDatabase)    = db.priceDealDao()
+    @Provides fun provideStoreUrlDao(db: BiteCoachDatabase)     = db.storeUrlDao()
 }

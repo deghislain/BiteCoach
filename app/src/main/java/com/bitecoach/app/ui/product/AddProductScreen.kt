@@ -18,6 +18,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
+import com.bitecoach.core.ui.permission.WithCameraPermission
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -126,16 +127,18 @@ fun AddProductScreen(
                     )
                 }
             }
-            OutlinedButton(
-                onClick  = {
-                    val uri = viewModel.preparePhotoUri(context)
-                    cameraLauncher.launch(uri)
-                },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Icon(Icons.Default.CameraAlt, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text(if (uiState.photoUri == null) "Take photo of label" else "Retake photo")
+            WithCameraPermission {
+                OutlinedButton(
+                    onClick  = {
+                        val uri = viewModel.preparePhotoUri(context)
+                        cameraLauncher.launch(uri)
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(Icons.Default.CameraAlt, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(if (uiState.photoUri == null) "Take photo of label" else "Retake photo")
+                }
             }
 
             Button(

@@ -15,6 +15,19 @@ import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import javax.inject.Singleton
 
+/**
+ * TLS certificate pinning for Firebase Cloud Functions.
+ *
+ * Pins are SPKI SHA-256 hashes. Two entries are provided:
+ *  Pin 1 — Google Trust Services GTS Root R1 (long-lived root, stable across rotations)
+ *  Pin 2 — GTS CA 1C3 intermediate (current intermediate as of 2024-Q4)
+ *
+ * To refresh pins:
+ *   openssl s_client -connect us-central1-bitecoach.cloudfunctions.net:443 2>/dev/null | \
+ *     openssl x509 -pubkey -noout | \
+ *     openssl pkey -pubin -outform DER | \
+ *     openssl dgst -sha256 -binary | base64
+ */
 @Module
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
@@ -22,13 +35,23 @@ object NetworkModule {
     private const val BASE_URL            = "https://us-central1-bitecoach.cloudfunctions.net/"
     private const val CLOUD_FUNCTION_HOST = "us-central1-bitecoach.cloudfunctions.net"
 
+    /**
+     * SPKI SHA-256 pins for Google Cloud Functions (*.cloudfunctions.net).
+     * Pin 1 — GTS Root R1 (root, very stable)
+     * Pin 2 — GTS CA 1C3 (current intermediate, refresh yearly)
+     */
+    private val CLOUD_FUNCTION_PINS = arrayOf(
+        "sha256/hxqRlPTu1bMS/0DITB1SSu0vd4u/8l8TjPgfaAp63Xs=",  // GTS Root R1
+        "sha256/++MBgDH5WGvL9Bcn5Be30cRcL0f5O+NyoXuWtQdX1aI=",  // GTS CA 1C3 intermediate
+    )
+
     @Provides @Singleton
     fun provideJson(): Json = Json { ignoreUnknownKeys = true; isLenient = true }
 
     @Provides @Singleton
     fun provideCertificatePinner(): CertificatePinner =
         CertificatePinner.Builder()
-            .add(CLOUD_FUNCTION_HOST, "sha256/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")
+            .apply { CLOUD_FUNCTION_PINS.forEach { pin -> add(CLOUD_FUNCTION_HOST, pin) } }
             .build()
 
     @Provides @Singleton

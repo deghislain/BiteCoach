@@ -3,6 +3,7 @@ package com.bitecoach.data.local.entity
 import androidx.room.ColumnInfo
 import androidx.room.Embedded
 import androidx.room.Entity
+import androidx.room.Fts4
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -93,6 +94,34 @@ data class ListItemEntity(
     val listId: Long,
     val productId: Long,
     val qtyOrdered: Int = 1,
+)
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ProductFtsEntity  — FTS4 virtual table mirroring product names for autocomplete
+// Room only supports @Fts4; FTS5 is used in raw SQLite but Room's @Fts4 annotation
+// targets the same MATCH syntax and is the recommended approach until Room adds @Fts5.
+// ─────────────────────────────────────────────────────────────────────────────
+@Entity(tableName = "products_fts")
+@Fts4(contentEntity = ProductEntity::class)
+data class ProductFtsEntity(
+    val name: String,
+)
+
+// ─────────────────────────────────────────────────────────────────────────────
+// StoreUrlEntity  — user-managed list of store websites to scrape
+// ─────────────────────────────────────────────────────────────────────────────
+@Entity(
+    tableName = "store_urls",
+    indices   = [Index("userId")],
+)
+data class StoreUrlEntity(
+    @PrimaryKey(autoGenerate = true) val storeUrlId: Long = 0,
+    val userId: String,
+    /** Display name, e.g. "Lidl Ireland" */
+    val storeName: String,
+    /** Full HTTPS URL the Cloud Function scraper should target */
+    val storeUrl: String,
+    val createdAt: Long = System.currentTimeMillis(),
 )
 
 // ─────────────────────────────────────────────────────────────────────────────

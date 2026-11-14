@@ -5,7 +5,6 @@ import com.bitecoach.data.local.dao.ListItemDao
 import com.bitecoach.data.local.entity.ListItemEntity
 import com.bitecoach.data.local.mapper.toDomain
 import com.bitecoach.data.local.mapper.toEntity
-import com.bitecoach.data.local.entity.ProductEntity
 import com.bitecoach.domain.model.GroceryList
 import com.bitecoach.domain.model.ListItem
 import com.bitecoach.domain.model.NutritionFacts
@@ -36,6 +35,14 @@ class GroceryRepositoryImpl @Inject constructor(
         listItemDao.insert(ListItemEntity(item.id, item.listId, item.product.id, item.qtyOrdered))
     }
 
+    override suspend fun removeItemFromList(itemId: Long) {
+        listItemDao.deleteById(itemId)
+    }
+
+    override suspend fun deleteList(listId: Long) {
+        groceryListDao.deleteById(listId)
+    }
+
     override fun getItemsForList(listId: Long): Flow<List<ListItem>> =
         listItemDao.observeItemsForList(listId).map { rows ->
             rows.map { row ->
@@ -63,4 +70,7 @@ class GroceryRepositoryImpl @Inject constructor(
 
     override fun getListsInRange(userId: String, fromEpoch: Long): Flow<List<GroceryList>> =
         groceryListDao.observeInRange(userId, fromEpoch).map { it.map { e -> e.toDomain() } }
+
+    override fun observeListTotalPrice(listId: Long): Flow<Double> =
+        listItemDao.observeTotalPrice(listId)
 }

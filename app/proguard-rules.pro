@@ -41,6 +41,18 @@
 -dontwarn okhttp3.**
 -dontwarn retrofit2.**
 -keep class retrofit2.** { *; }
+# Keep CertificatePinner so TLS pinning is not stripped by R8
+-keep class okhttp3.CertificatePinner { *; }
+-keep class okhttp3.CertificatePinner$Builder { *; }
+
+# ── Groq API DTOs (kotlinx.serialization + Retrofit) ─────────────────────────
+# The @Serializable annotated data classes in the Groq network layer must be
+# kept so their serializers survive R8 shrinking.
+-keep @kotlinx.serialization.Serializable class com.bitecoach.data.network.dto.** { *; }
+-keepclassmembers class com.bitecoach.data.network.dto.** {
+    *** Companion;
+    kotlinx.serialization.KSerializer serializer(...);
+}
 
 # ── SQLCipher ────────────────────────────────────────────────────────────────
 -keep class net.sqlcipher.** { *; }

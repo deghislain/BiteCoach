@@ -13,6 +13,8 @@ ksp              = "2.1.21-2.0.1"
 coreKtx          = "1.16.0"
 lifecycleKtx     = "2.9.1"
 activityCompose  = "1.10.1"
+appcompat        = "1.7.0"
+coreSplashscreen = "1.0.1"
 composeBom       = "2025.05.01"
 navigationCompose= "2.9.0"
 material3Adaptive = "1.1.0"
@@ -65,6 +67,8 @@ compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling
 compose-material3     = { group = "androidx.compose.material3", name = "material3" }
 compose-icons-extended = { group = "androidx.compose.material", name = "material-icons-extended" }
 activity-compose      = { group = "androidx.activity",      name = "activity-compose",             version.ref = "activityCompose" }
+appcompat             = { group = "androidx.appcompat",      name = "appcompat",                    version.ref = "appcompat" }
+core-splashscreen     = { group = "androidx.core",           name = "core-splashscreen",             version.ref = "coreSplashscreen" }
 navigation-compose    = { group = "androidx.navigation",    name = "navigation-compose",           version.ref = "navigationCompose" }
 adaptive-core         = { group = "androidx.compose.material3.adaptive", name = "adaptive",                 version.ref = "material3Adaptive" }
 adaptive-layout       = { group = "androidx.compose.material3.adaptive", name = "adaptive-layout",          version.ref = "material3Adaptive" }

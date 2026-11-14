@@ -21,10 +21,11 @@ sealed class Screen(val route: String) {
     data object Register : Screen("register")
 
     // ── Main ──────────────────────────────────────────────────────────────────
-    data object Profile      : Screen("profile")
-    data object GroceryLists : Screen("grocery_lists")
-    data object CreateList   : Screen("create_list")
-    data object Settings     : Screen("settings")
+    data object Profile        : Screen("profile")
+    data object GroceryLists   : Screen("grocery_lists")
+    data object CreateList     : Screen("create_list")
+    data object Settings       : Screen("settings")
+    data object NutritionCoach : Screen("nutrition_coach")
 
     // ── List-scoped ───────────────────────────────────────────────────────────
     data object ListDetail : Screen("list_detail/{${ARG_LIST_ID}}") {

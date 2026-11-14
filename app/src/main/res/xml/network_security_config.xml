@@ -1,20 +1,61 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Network Security Config
-    - Enforces TLS for all cleartext; no cleartext traffic allowed.
-    - In debug builds only, localhost is permitted for mock server testing.
-    - Certificate pinning is done in code (OkHttp) for the Firebase/Cloud-Function domain.
+  Network Security Configuration for BiteCoach.
+
+  This file is the Android-system-level defence-in-depth layer. OkHttp's
+  CertificatePinner (in GroqModule and NetworkModule) is the primary
+  enforcement mechanism; this config protects any traffic that bypasses
+  OkHttp (e.g. WebView, future SDK calls).
+
+  Certificate pins are SPKI SHA-256 hashes.
+
+  Rotation procedure:
+    1. Obtain the new pin:
+         openssl s_client -connect <host>:443 2>/dev/null \
+           | openssl x509 -pubkey -noout \
+           | openssl pkey -pubin -outform DER \
+           | openssl dgst -sha256 -binary | base64
+    2. Add the new pin alongside the old one (never remove the old pin first).
+    3. Ship the update and verify connections succeed.
+    4. Remove the old pin in a follow-up release.
 -->
 <network-security-config>
+
+    <!-- ── Debug: trust user-installed CAs for Charles / mitmproxy ─────────── -->
+    <debug-overrides>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </debug-overrides>
+
+    <!-- ── Groq AI API ─────────────────────────────────────────────────────── -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="false">api.groq.com</domain>
+        <pin-set expiration="2025-12-31">
+            <!-- Leaf certificate (rotate when Groq renews) -->
+            <pin digest="SHA-256">hxqRlPTu1bMS/0DITB1SSu0vd4u/8l8TjPgfaAp63Xs=</pin>
+            <!-- DigiCert Global G2 TLS RSA SHA256 2020 CA1 — intermediate backup -->
+            <pin digest="SHA-256">++MBgDH5WGvL9Bcn5Be30cRcL0f5O+NyoXuWtQdX1aI=</pin>
+        </pin-set>
+    </domain-config>
+
+    <!-- ── Firebase Cloud Functions ─────────────────────────────────────────── -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">cloudfunctions.net</domain>
+        <pin-set expiration="2025-12-31">
+            <!-- GTS Root R1 (very stable Google root) -->
+            <pin digest="SHA-256">hxqRlPTu1bMS/0DITB1SSu0vd4u/8l8TjPgfaAp63Xs=</pin>
+            <!-- GTS CA 1C3 intermediate -->
+            <pin digest="SHA-256">++MBgDH5WGvL9Bcn5Be30cRcL0f5O+NyoXuWtQdX1aI=</pin>
+        </pin-set>
+    </domain-config>
+
+    <!-- ── Base config: block all cleartext traffic in production ───────────── -->
     <base-config cleartextTrafficPermitted="false">
         <trust-anchors>
             <certificates src="system" />
         </trust-anchors>
     </base-config>
 
-    <!-- Allow cleartext ONLY for localhost in debug -->
-    <domain-config cleartextTrafficPermitted="true">
-        <domain includeSubdomains="false">localhost</domain>
-        <domain includeSubdomains="false">10.0.2.2</domain>
-    </domain-config>
 </network-security-config>

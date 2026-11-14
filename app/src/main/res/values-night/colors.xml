@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        Dark-mode window background — matches BiteCoachTheme DarkColors.background.
+        Prevents a white flash on devices that apply the dark window background before
+        the first Compose frame.
+    -->
+    <color name="surface_background">#1A1C18</color>
+</resources>
