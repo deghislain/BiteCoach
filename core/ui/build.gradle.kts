@@ -25,5 +25,10 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
     implementation(libs.compose.ui.tooling.preview)
+    // Adaptive layout — NavigationRail, NavigationDrawer, two-pane for tablets
+    implementation(libs.adaptive.core)
+    implementation(libs.adaptive.layout)
+    implementation(libs.adaptive.navigation)
+    implementation(libs.window.size)
     debugImplementation(libs.compose.ui.tooling)
 }

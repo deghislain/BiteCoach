@@ -1,7 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
-    alias(libs.plugins.kotlin.kapt)
+    alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
     alias(libs.plugins.google.services)
     alias(libs.plugins.kotlin.serialization)
@@ -20,13 +20,12 @@ android {
         versionName   = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // Room schema export directory
-        javaCompileOptions {
-            annotationProcessorOptions {
-                arguments["room.schemaLocation"] = "$projectDir/schemas"
-                arguments["room.incremental"]    = "true"
-            }
-        }
+        // Groq API key — read from gradle.properties or local.properties.
+        buildConfigField(
+            "String",
+            "GROQ_API_KEY",
+            "\"${project.findProperty("GROQ_API_KEY") ?: ""}\"",
+        )
     }
 
     buildTypes {
@@ -66,6 +65,11 @@ android {
     }
 }
 
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+    arg("room.incremental", "true")
+}
+
 dependencies {
     implementation(project(":domain"))
     implementation(project(":data"))
@@ -86,16 +90,21 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.compose.icons.extended)
     implementation(libs.navigation.compose)
+    // Adaptive layout (tablets / foldables)
+    implementation(libs.adaptive.core)
+    implementation(libs.adaptive.layout)
+    implementation(libs.adaptive.navigation)
+    implementation(libs.window.size)
 
     // Hilt
     implementation(libs.hilt.android)
     implementation(libs.hilt.navigation.compose)
-    kapt(libs.hilt.compiler)
+    ksp(libs.hilt.compiler)
 
     // WorkManager + Hilt-Work
     implementation(libs.work.runtime)
     implementation(libs.hilt.work)
-    kapt(libs.hilt.work.compiler)
+    ksp(libs.hilt.work.compiler)
 
     // Firebase
     implementation(platform(libs.firebase.bom))

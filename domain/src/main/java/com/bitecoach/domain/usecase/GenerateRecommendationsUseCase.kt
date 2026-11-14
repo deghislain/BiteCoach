@@ -8,6 +8,7 @@ import com.bitecoach.domain.model.PriceDeal
 import com.bitecoach.domain.model.Recommendation
 import com.bitecoach.domain.model.RecommendationType
 import com.bitecoach.domain.repository.GroceryRepository
+import com.bitecoach.domain.repository.GroqRepository
 import com.bitecoach.domain.repository.PriceRepository
 import com.bitecoach.domain.repository.UserRepository
 import kotlinx.coroutines.flow.first
@@ -17,11 +18,16 @@ import javax.inject.Inject
 /**
  * Aggregates the last 90 days of shopping history and builds
  * diet + price recommendations for a newly created list.
+ *
+ * Diet recommendations are enriched by an LLM call to Groq
+ * (`llama-3.3-70b-versatile`) which generates a personalised plain-text
+ * summary on top of the rule-based signals already computed locally.
  */
 class GenerateRecommendationsUseCase @Inject constructor(
     private val groceryRepository: GroceryRepository,
     private val priceRepository: PriceRepository,
     private val userRepository: UserRepository,
+    private val groqRepository: GroqRepository,
 ) {
     suspend operator fun invoke(userId: String, newListItems: List<ListItem>): List<Recommendation> {
         val recommendations = mutableListOf<Recommendation>()
@@ -36,8 +42,17 @@ class GenerateRecommendationsUseCase @Inject constructor(
         }
         val totals      = allItems.aggregateNutrition()
 
-        // ── Diet recommendations ──────────────────────────────────────────
-        recommendations += buildDietSuggestions(user.dietGoal, totals, allItems)
+        // ── Rule-based diet recommendations ──────────────────────────────
+        val ruleBased = buildDietSuggestions(user.dietGoal, totals, allItems)
+        recommendations += ruleBased
+
+        // ── LLM-enriched diet summary (Groq agent) ────────────────────────
+        recommendations += buildGroqDietSummary(
+            goal     = user.dietGoal.name,
+            illnesses = user.illnesses,
+            totals   = totals,
+            newItems = newListItems,
+        )
 
         // ── Price recommendations ─────────────────────────────────────────
         val deals = priceRepository.getDealsForUser(userId).first()
@@ -100,6 +115,49 @@ class GenerateRecommendationsUseCase @Inject constructor(
             }
         }
         return suggestions
+    }
+
+    /**
+     * Calls the Groq `llama-3.3-70b-versatile` model to generate a
+     * personalised, natural-language diet-analysis card for the new list.
+     * Returns an empty list (silently) if the network call fails so the rest
+     * of the recommendations are still delivered.
+     */
+    private suspend fun buildGroqDietSummary(
+        goal: String,
+        illnesses: List<String>,
+        totals: NutritionFacts,
+        newItems: List<ListItem>,
+    ): List<Recommendation> {
+        return try {
+            val productNames = newItems.map { it.product.name }.distinct().take(10).joinToString()
+            val systemPrompt = """
+                You are a concise nutrition coach. Given a user's 90-day aggregated
+                nutrition totals and their new grocery list, write one short paragraph
+                (max 80 words) of personalised dietary advice.
+                User diet goal: $goal.
+                Known health conditions: ${illnesses.joinToString().ifEmpty { "none" }}.
+                Respond only with the advice text — no headers, no bullet points.
+            """.trimIndent()
+            val userMessage = """
+                90-day nutrition totals:
+                  Calories ${totals.calories.toInt()} kcal, Fat ${totals.fatG.toInt()} g,
+                  Saturated fat ${totals.saturatedFatG.toInt()} g, Sugar ${totals.sugarG.toInt()} g,
+                  Protein ${totals.proteinG.toInt()} g, Carbs ${totals.carbsG.toInt()} g.
+                New grocery list items: $productNames.
+                Provide a brief personalised diet tip based on the above.
+            """.trimIndent()
+            val body = groqRepository.chat(systemPrompt, userMessage)
+            listOf(
+                Recommendation(
+                    type  = RecommendationType.DIET,
+                    title = "Your personalised nutrition tip",
+                    body  = body,
+                )
+            )
+        } catch (_: Exception) {
+            emptyList()
+        }
     }
 
     private fun buildPriceSuggestions(

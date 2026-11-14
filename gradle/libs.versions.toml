@@ -5,27 +5,28 @@ minSdk           = "26"
 targetSdk        = "35"
 
 # Kotlin / AGP
-agp              = "8.7.3"
-kotlin           = "2.0.21"
-ksp              = "2.0.21-1.0.28"
+agp              = "8.10.1"
+kotlin           = "2.1.21"
+ksp              = "2.1.21-2.0.1"
 
 # Jetpack
-coreKtx          = "1.13.1"
-lifecycleKtx     = "2.8.2"
-activityCompose  = "1.9.0"
-composeBom       = "2024.06.00"
-navigationCompose= "2.7.7"
-hilt             = "2.51.1"
+coreKtx          = "1.16.0"
+lifecycleKtx     = "2.9.1"
+activityCompose  = "1.10.1"
+composeBom       = "2025.05.01"
+navigationCompose= "2.9.0"
+material3Adaptive = "1.1.0"
+hilt             = "2.56.2"
 hiltNavCompose   = "1.2.0"
-room             = "2.6.1"
-datastore        = "1.1.1"
-workManager      = "2.9.0"
+room             = "2.7.1"
+datastore        = "1.1.4"
+workManager      = "2.10.1"
 security         = "1.1.0-alpha06"
 
 # Network
 retrofit         = "2.11.0"
 okhttp           = "4.12.0"
-kotlinSerialization = "1.7.0"
+kotlinSerialization = "1.8.1"
 
 # Firebase
 googleServices   = "4.4.2"
@@ -35,6 +36,9 @@ firebaseBom      = "33.1.1"
 cameraX          = "1.3.4"
 mlkitTextRec     = "16.0.0"
 coil             = "2.6.0"
+
+# Groq
+groqBaseUrl      = "https://api.groq.com/openai/v1/"
 
 # SQLCipher
 sqlcipher        = "4.5.4"
@@ -62,6 +66,12 @@ compose-material3     = { group = "androidx.compose.material3", name = "material
 compose-icons-extended = { group = "androidx.compose.material", name = "material-icons-extended" }
 activity-compose      = { group = "androidx.activity",      name = "activity-compose",             version.ref = "activityCompose" }
 navigation-compose    = { group = "androidx.navigation",    name = "navigation-compose",           version.ref = "navigationCompose" }
+adaptive-core         = { group = "androidx.compose.material3.adaptive", name = "adaptive",                 version.ref = "material3Adaptive" }
+adaptive-layout       = { group = "androidx.compose.material3.adaptive", name = "adaptive-layout",          version.ref = "material3Adaptive" }
+adaptive-navigation   = { group = "androidx.compose.material3.adaptive", name = "adaptive-navigation",      version.ref = "material3Adaptive" }
+# WindowSizeClass (included via compose-bom but explicit avoids version drift)
+# Note: alias must not contain the reserved word "class"
+window-size           = { group = "androidx.compose.material3", name = "material3-window-size-class" }
 
 # Hilt
 hilt-android          = { group = "com.google.dagger",      name = "hilt-android",                version.ref = "hilt" }
@@ -127,6 +137,7 @@ android-application   = { id = "com.android.application",          version.ref =
 android-library       = { id = "com.android.library",              version.ref = "agp" }
 kotlin-android        = { id = "org.jetbrains.kotlin.android",      version.ref = "kotlin" }
 kotlin-kapt           = { id = "org.jetbrains.kotlin.kapt",         version.ref = "kotlin" }
+ksp                   = { id = "com.google.devtools.ksp",           version.ref = "ksp" }
 kotlin-serialization  = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 compose-compiler      = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 hilt                  = { id = "com.google.dagger.hilt.android",    version.ref = "hilt" }

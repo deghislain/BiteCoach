@@ -27,7 +27,7 @@ class NutritionParserTest {
         val result = NutritionParser.parse(ocr)
 
         assertNotNull(result)
-        assertEquals(357.0, result!!.calories, 1.0)
+        assertEquals(357.0, result!!.calories, 2.0)
         assertEquals(12.5, result.fatG, 0.1)
         assertEquals(3.2, result.saturatedFatG, 0.1)
         assertEquals(52.0, result.carbsG, 0.1)

@@ -9,6 +9,7 @@ interface AuthRepository {
     suspend fun register(email: String, password: String): String
     suspend fun logout()
     fun currentUserId(): String?
+    fun currentUserEmail(): String?
     fun isLoggedIn(): Boolean
 }
 

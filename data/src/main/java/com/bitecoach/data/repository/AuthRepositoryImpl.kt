@@ -33,7 +33,7 @@ class AuthRepositoryImpl @Inject constructor(
         firebaseAuth.signOut()
     }
 
-    override fun currentUserId(): String? = firebaseAuth.currentUser?.uid
-
-    override fun isLoggedIn(): Boolean = firebaseAuth.currentUser != null
+    override fun currentUserId(): String?    = firebaseAuth.currentUser?.uid
+    override fun currentUserEmail(): String? = firebaseAuth.currentUser?.email
+    override fun isLoggedIn(): Boolean       = firebaseAuth.currentUser != null
 }
