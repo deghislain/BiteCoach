@@ -11,6 +11,8 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // SQLCipher for Android
+        maven { url = uri("https://www.zetetic.net/maven/releases/") }
     }
 }
 

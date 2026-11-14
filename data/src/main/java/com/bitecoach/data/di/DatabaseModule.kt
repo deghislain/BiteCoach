@@ -1,4 +1,4 @@
-package com.bitecoach.app.di
+package com.bitecoach.data.di
 
 import android.content.Context
 import androidx.room.Room
@@ -22,19 +22,11 @@ object DatabaseModule {
         @ApplicationContext context: Context,
         secureTokenStore: SecureTokenStore,
     ): BiteCoachDatabase {
-        // Passphrase derived from an AES-256 key stored in the Android Keystore.
-        // The key is generated on first run and never leaves the Keystore on
-        // devices with hardware-backed security.
         val passphrase = secureTokenStore.getDatabasePassphrase()
         val factory    = SupportFactory(passphrase)
-
-        return Room.databaseBuilder(
-            context,
-            BiteCoachDatabase::class.java,
-            "bitecoach.db",
-        )
+        return Room.databaseBuilder(context, BiteCoachDatabase::class.java, "bitecoach.db")
             .openHelperFactory(factory)
-            .fallbackToDestructiveMigration()   // Replace with proper migrations before prod
+            .fallbackToDestructiveMigration()
             .build()
     }
 

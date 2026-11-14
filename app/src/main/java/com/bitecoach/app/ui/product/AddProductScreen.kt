@@ -3,6 +3,7 @@ package com.bitecoach.app.ui.product
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -154,4 +155,4 @@ fun AddProductScreen(
 
 // Helper extension to avoid repeating Modifier.clickable import
 private fun Modifier.clickableProduct(onClick: () -> Unit) =
-    this.then(androidx.compose.foundation.clickable(onClick = onClick))
+    this.clickable(onClick = onClick)

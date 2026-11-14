@@ -5,9 +5,9 @@ minSdk           = "26"
 targetSdk        = "35"
 
 # Kotlin / AGP
-agp              = "8.4.1"
-kotlin           = "2.0.0"
-ksp              = "2.0.0-1.0.21"
+agp              = "8.7.3"
+kotlin           = "2.0.21"
+ksp              = "2.0.21-1.0.28"
 
 # Jetpack
 coreKtx          = "1.13.1"
@@ -37,7 +37,7 @@ mlkitTextRec     = "16.0.0"
 coil             = "2.6.0"
 
 # SQLCipher
-sqlcipher        = "4.5.6"
+sqlcipher        = "4.5.4"
 
 # Testing
 junit            = "4.13.2"
@@ -128,5 +128,6 @@ android-library       = { id = "com.android.library",              version.ref =
 kotlin-android        = { id = "org.jetbrains.kotlin.android",      version.ref = "kotlin" }
 kotlin-kapt           = { id = "org.jetbrains.kotlin.kapt",         version.ref = "kotlin" }
 kotlin-serialization  = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+compose-compiler      = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 hilt                  = { id = "com.google.dagger.hilt.android",    version.ref = "hilt" }
 google-services       = { id = "com.google.gms.google-services",    version.ref = "googleServices" }
