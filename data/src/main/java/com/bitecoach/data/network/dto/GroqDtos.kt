@@ -11,8 +11,10 @@ data class GroqChatRequest(
     val messages: List<GroqMessage>,
     /** Caps randomness — 0 = deterministic, 1 = most creative. */
     val temperature: Double = 0.4,
-    /** Maximum tokens in the LLM response. */
-    @SerialName("max_tokens") val maxTokens: Int = 512,
+    /** Maximum tokens in the LLM response.
+     *  Raised to 1024 to accommodate reasoning models (e.g. openai/gpt-oss-120b)
+     *  that consume part of the budget on internal scratchpad tokens. */
+    @SerialName("max_tokens") val maxTokens: Int = 1024,
 )
 
 @Serializable
@@ -51,7 +53,7 @@ data class GroqUsage(
 
 object GroqDtos {
     /** Groq model identifier used by all agents in this application. */
-    const val MODEL = "llama-3.3-70b-versatile"
+    const val MODEL = "openai/gpt-oss-120b"
 
     const val ROLE_SYSTEM    = "system"
     const val ROLE_USER      = "user"

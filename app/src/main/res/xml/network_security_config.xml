@@ -32,10 +32,10 @@
     <!-- ── Groq AI API ─────────────────────────────────────────────────────── -->
     <domain-config cleartextTrafficPermitted="false">
         <domain includeSubdomains="false">api.groq.com</domain>
-        <pin-set expiration="2025-12-31">
-            <!-- Leaf certificate (rotate when Groq renews) -->
-            <pin digest="SHA-256">hxqRlPTu1bMS/0DITB1SSu0vd4u/8l8TjPgfaAp63Xs=</pin>
-            <!-- DigiCert Global G2 TLS RSA SHA256 2020 CA1 — intermediate backup -->
+        <pin-set expiration="2027-12-31">
+            <!-- Leaf certificate — verified 2026-Q4 -->
+            <pin digest="SHA-256">VAhhmgRhcyidm9PffLknPRCkDTsChDKpiLCVxnQ0HC4=</pin>
+            <!-- Intermediate backup -->
             <pin digest="SHA-256">++MBgDH5WGvL9Bcn5Be30cRcL0f5O+NyoXuWtQdX1aI=</pin>
         </pin-set>
     </domain-config>

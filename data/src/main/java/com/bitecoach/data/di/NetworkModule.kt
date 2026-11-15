@@ -46,7 +46,7 @@ object NetworkModule {
     )
 
     @Provides @Singleton
-    fun provideJson(): Json = Json { ignoreUnknownKeys = true; isLenient = true }
+    fun provideJson(): Json = Json { ignoreUnknownKeys = true; isLenient = true; encodeDefaults = true }
 
     @Provides @Singleton
     fun provideCertificatePinner(): CertificatePinner =

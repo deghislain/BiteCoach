@@ -1,9 +1,22 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
     alias(libs.plugins.kotlin.serialization)
+}
+
+// Groq API key — read from local.properties first (gitignored), then
+// fall back to gradle.properties. Never hardcode a real key here.
+val groqKey: String = run {
+    val localProps = Properties()
+    val localFile  = rootProject.file("local.properties")
+    if (localFile.exists()) localProps.load(localFile.inputStream())
+    localProps.getProperty("GROQ_API_KEY")
+        ?: project.findProperty("GROQ_API_KEY") as String?
+        ?: ""
 }
 
 android {
@@ -14,13 +27,7 @@ android {
         minSdk = libs.versions.minSdk.get().toInt()
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // Groq API key injected from gradle.properties (or local.properties override).
-        // Never hardcode a real key here — use local.properties which is .gitignored.
-        buildConfigField(
-            "String",
-            "GROQ_API_KEY",
-            "\"${project.findProperty("GROQ_API_KEY") ?: ""}\"",
-        )
+        buildConfigField("String", "GROQ_API_KEY", "\"$groqKey\"")
     }
 
     buildFeatures { buildConfig = true }

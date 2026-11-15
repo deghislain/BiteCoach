@@ -51,13 +51,13 @@ object GroqModule {
      * SPKI SHA-256 pins for [GROQ_HOST].
      *
      * Pin 1 — leaf certificate (rotate when Groq renews).
-     * Pin 2 — DigiCert Global G2 TLS RSA SHA256 2020 CA1 (intermediate backup).
+     * Pin 2 — intermediate backup.
      *
-     * Values verified 2024-Q4. Refresh annually or on [javax.net.ssl.SSLPeerUnverifiedException].
+     * Values verified 2026-Q4. Refresh on [javax.net.ssl.SSLPeerUnverifiedException].
      */
     private val GROQ_PINS = arrayOf(
-        "sha256/hxqRlPTu1bMS/0DITB1SSu0vd4u/8l8TjPgfaAp63Xs=",  // leaf
-        "sha256/++MBgDH5WGvL9Bcn5Be30cRcL0f5O+NyoXuWtQdX1aI=",  // DigiCert G2 intermediate
+        "sha256/VAhhmgRhcyidm9PffLknPRCkDTsChDKpiLCVxnQ0HC4=",  // leaf (verified 2026-Q4)
+        "sha256/++MBgDH5WGvL9Bcn5Be30cRcL0f5O+NyoXuWtQdX1aI=",  // intermediate backup
     )
 
     /**
