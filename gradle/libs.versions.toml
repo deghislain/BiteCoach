@@ -43,7 +43,7 @@ coil             = "2.6.0"
 groqBaseUrl      = "https://api.groq.com/openai/v1/"
 
 # SQLCipher
-sqlcipher        = "4.5.4"
+sqlcipher        = "4.9.0"
 
 # Testing
 junit            = "4.13.2"
@@ -123,8 +123,8 @@ mlkit-text-recognition = { group = "com.google.mlkit",     name = "text-recognit
 # Coil
 coil-compose          = { group = "io.coil-kt",             name = "coil-compose",                version.ref = "coil" }
 
-# SQLCipher
-sqlcipher             = { group = "net.zetetic",            name = "android-database-sqlcipher",  version.ref = "sqlcipher" }
+# SQLCipher — net.zetetic:sqlcipher-android ships x86_64 .so from 4.6.0+
+sqlcipher             = { group = "net.zetetic",            name = "sqlcipher-android",           version.ref = "sqlcipher" }
 
 # Testing
 junit                 = { group = "junit",                  name = "junit",                       version.ref = "junit" }

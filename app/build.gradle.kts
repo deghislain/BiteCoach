@@ -20,6 +20,13 @@ android {
         versionName   = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
+        // Package all four ABIs so the app works on both arm64 physical devices
+        // and x86_64 emulators. Without this, SQLCipher's libsqlcipher.so is not
+        // found on x86_64 emulators and throws UnsatisfiedLinkError at startup.
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
+        }
+
         // Groq API key — read from gradle.properties or local.properties.
         buildConfigField(
             "String",

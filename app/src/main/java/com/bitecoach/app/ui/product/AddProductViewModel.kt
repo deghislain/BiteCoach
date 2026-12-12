@@ -14,23 +14,35 @@ import com.bitecoach.domain.repository.GroceryRepository
 import com.bitecoach.domain.repository.ProductRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
 
+/** Tracks the state of the OCR scan independently from the save operation. */
+enum class OcrStatus { IDLE, SCANNING, SUCCESS, FAILED }
+
 data class AddProductUiState(
-    val name: String          = "",
-    val description: String   = "",
-    val price: String         = "",
-    val storeName: String     = "",
-    val quantity: String      = "",
-    val photoUri: Uri?        = null,
+    val name: String                    = "",
+    val description: String             = "",
+    val price: String                   = "",
+    val storeName: String               = "",
+    val quantity: String                = "",
+    val photoUri: Uri?                  = null,
     val nutritionFacts: NutritionFacts? = null,
-    val isLoading: Boolean    = false,
-    val error: String?        = null,
-    val saved: Boolean        = false,
+    val ocrStatus: OcrStatus            = OcrStatus.IDLE,
+    /** True while the product is being saved — disables the "Add to list" button. */
+    val isSaving: Boolean               = false,
+    val error: String?                  = null,
+    val saved: Boolean                  = false,
+    /**
+     * Set to true once the product name field loses focus or the user moves to the
+     * next field, so the UI can prompt them to scan a nutrition label.
+     */
+    val showCameraPrompt: Boolean       = false,
 )
 
 @HiltViewModel
@@ -45,6 +57,7 @@ class AddProductViewModel @Inject constructor(
     val uiState: StateFlow<AddProductUiState> = _uiState.asStateFlow()
 
     // Debounced autocomplete search
+    @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
     val searchResults: StateFlow<List<Product>> =
         _uiState
             .map { it.name }
@@ -57,26 +70,39 @@ class AddProductViewModel @Inject constructor(
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    fun onNameChange(v: String)        = _uiState.update { it.copy(name = v) }
+    fun onNameChange(v: String) = _uiState.update { it.copy(name = v, showCameraPrompt = false) }
     fun onDescriptionChange(v: String) = _uiState.update { it.copy(description = v) }
     fun onPriceChange(v: String)       = _uiState.update { it.copy(price = v) }
     fun onStoreChange(v: String)       = _uiState.update { it.copy(storeName = v) }
     fun onQuantityChange(v: String)    = _uiState.update { it.copy(quantity = v) }
 
+    /**
+     * Called when the product name field loses focus (or the user taps away).
+     * If a name is entered and no photo has been taken yet, trigger the camera prompt.
+     */
+    fun onNameFocusLost() {
+        val state = _uiState.value
+        if (state.name.isNotBlank() && state.photoUri == null) {
+            _uiState.update { it.copy(showCameraPrompt = true) }
+        }
+    }
+
+    /** Dismiss the camera prompt without taking a photo. */
+    fun dismissCameraPrompt() = _uiState.update { it.copy(showCameraPrompt = false) }
+
     /** Pre-fill form from an existing product and add it directly to the list. */
     fun selectProduct(product: Product, listId: Long) {
         viewModelScope.launch {
-            val userId = authRepository.currentUserId() ?: return@launch
             groceryRepository.addItemToList(ListItem(listId = listId, product = product))
             _uiState.update { it.copy(saved = true) }
         }
     }
 
-    /** Create a temp file URI for CameraX / TakePicture contract. */
+    /** Create a temp file URI for the TakePicture contract. */
     fun preparePhotoUri(context: Context): Uri {
         val file = File(context.cacheDir, "nutrition_label_${System.currentTimeMillis()}.jpg")
         val uri  = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-        _uiState.update { it.copy(photoUri = uri) }
+        _uiState.update { it.copy(photoUri = uri, showCameraPrompt = false) }
         return uri
     }
 
@@ -84,11 +110,16 @@ class AddProductViewModel @Inject constructor(
     fun onPhotoTaken(context: Context) {
         val uri = _uiState.value.photoUri ?: return
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
+            _uiState.update { it.copy(ocrStatus = OcrStatus.SCANNING) }
             val facts = withContext(Dispatchers.IO) {
                 runCatching { ocrProcessor.extractFromUri(uri, context) }.getOrNull()
             }
-            _uiState.update { it.copy(isLoading = false, nutritionFacts = facts) }
+            _uiState.update {
+                it.copy(
+                    ocrStatus      = if (facts != null) OcrStatus.SUCCESS else OcrStatus.FAILED,
+                    nutritionFacts = facts,
+                )
+            }
         }
     }
 
@@ -101,7 +132,7 @@ class AddProductViewModel @Inject constructor(
             return
         }
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, error = null) }
+            _uiState.update { it.copy(isSaving = true, error = null) }
             try {
                 val product = Product(
                     userId         = userId,
@@ -119,9 +150,9 @@ class AddProductViewModel @Inject constructor(
                     .firstOrNull { it.name == state.name.trim() }
                     ?: product
                 groceryRepository.addItemToList(ListItem(listId = listId, product = saved))
-                _uiState.update { it.copy(isLoading = false, saved = true) }
+                _uiState.update { it.copy(isSaving = false, saved = true) }
             } catch (e: Exception) {
-                _uiState.update { it.copy(isLoading = false, error = e.message) }
+                _uiState.update { it.copy(isSaving = false, error = e.message) }
             }
         }
     }

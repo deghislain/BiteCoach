@@ -77,6 +77,6 @@ object NutritionParser {
             proteinG      = firstDouble(PROTEIN_RE),
             saltG         = firstDouble(SALT_RE),
             servingSizeG  = firstDouble(SERVING_SIZE_RE).takeIf { it > 0.0 } ?: 100.0,
-        ).takeIf { it.calories > 0.0 || it.fatG > 0.0 || it.proteinG > 0.0 }
+        ).takeIf { it.calories > 0.0 || it.fatG > 0.0 || it.proteinG > 0.0 || it.carbsG > 0.0 }
     }
 }

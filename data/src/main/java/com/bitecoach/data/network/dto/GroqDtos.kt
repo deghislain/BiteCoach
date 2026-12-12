@@ -53,7 +53,7 @@ data class GroqUsage(
 
 object GroqDtos {
     /** Groq model identifier used by all agents in this application. */
-    const val MODEL = "openai/gpt-oss-120b"
+    const val MODEL = "llama-3.3-70b-versatile"
 
     const val ROLE_SYSTEM    = "system"
     const val ROLE_USER      = "user"

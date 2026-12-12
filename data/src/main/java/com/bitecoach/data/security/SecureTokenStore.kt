@@ -94,10 +94,14 @@ class SecureTokenStore @Inject constructor(
             KeyProperties.KEY_ALGORITHM_HMAC_SHA256,
             ANDROID_KEYSTORE,
         )
+        // PURPOSE_SIGN alone is insufficient for HmacSHA256 keys on Android Keystore
+        // (API 23+). PURPOSE_SIGN | PURPOSE_VERIFY is required; for MAC operations
+        // Android maps SIGN→MAC internally, but the spec must include both flags or
+        // the KeyGenerator throws InvalidAlgorithmParameterException on first run.
         keyGenerator.init(
             KeyGenParameterSpec.Builder(
                 DB_KEY_ALIAS,
-                KeyProperties.PURPOSE_SIGN,
+                KeyProperties.PURPOSE_SIGN or KeyProperties.PURPOSE_VERIFY,
             )
                 .setUserAuthenticationRequired(false)
                 .build(),
