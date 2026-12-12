@@ -75,8 +75,19 @@ class GenerateRecommendationsUseCase @Inject constructor(
             val productNames = newItems.map { it.product.name }.distinct().take(10).joinToString()
             val systemPrompt = """
                 You are a concise nutrition coach. Given a user's 90-day aggregated
-                nutrition totals and their new grocery list, write one short paragraph
-                (max 80 words) of personalised dietary advice.
+                nutrition totals and their new grocery list, analyse the data and write
+                one short paragraph (max 90 words) of personalised dietary advice.
+
+                Analysis steps (do not output these, only output the final advice):
+                1. Divide 90-day totals by 90 to get daily averages.
+                2. Compare each average against standard daily reference values:
+                   calories 2000 kcal, fat 70 g, saturated fat 20 g, sugar 50 g,
+                   protein 50 g, carbs 260 g.
+                3. Flag the top 1-2 nutrients that deviate most from the reference.
+                4. Check whether the new grocery items will improve or worsen those
+                   nutrients given the user's goal and health conditions.
+                5. Write a single encouraging, actionable paragraph addressing the findings.
+
                 User diet goal: $goal.
                 Known health conditions: ${illnesses.joinToString().ifEmpty { "none" }}.
                 Respond only with the advice text — no headers, no bullet points.
