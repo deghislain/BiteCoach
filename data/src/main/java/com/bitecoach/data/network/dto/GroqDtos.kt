@@ -52,8 +52,14 @@ data class GroqUsage(
 // ── Constants ─────────────────────────────────────────────────────────────────
 
 object GroqDtos {
-    /** Groq model identifier used by all agents in this application. */
-    const val MODEL = "llama-3.3-70b-versatile"
+    /**
+     * Groq model identifier used by all agents in this application.
+     *
+     * NOTE: llama-3.3-70b-versatile requires a Groq developer-tier API key.
+     * This key has access to openai/gpt-oss-120b which is the best available
+     * model on this plan and is well-suited for nutrition coaching tasks.
+     */
+    const val MODEL = "openai/gpt-oss-120b"
 
     const val ROLE_SYSTEM    = "system"
     const val ROLE_USER      = "user"

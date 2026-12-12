@@ -75,10 +75,24 @@ class NutritionCoachViewModel @Inject constructor(
                     )
                 }
             } catch (e: Exception) {
+                // Show error as a coach bubble so it is always visible in the
+                // chat transcript, not hidden behind the keyboard/nav bar.
+                android.util.Log.e("NutritionCoach", "Groq call failed", e)
+                val errorMessage = when {
+                    e.message?.contains("401") == true ||
+                    e.message?.contains("invalid_api_key") == true ->
+                        "⚠️ Coach unavailable: API key not configured. Set GROQ_API_KEY in local.properties."
+                    e.message?.contains("Unable to resolve host") == true ||
+                    e.message?.contains("Failed to connect") == true ->
+                        "⚠️ No internet connection. Please check your network and try again."
+                    else ->
+                        "⚠️ Could not reach the coach (${e.javaClass.simpleName}). Please try again."
+                }
                 _uiState.update {
                     it.copy(
+                        messages   = it.messages + ChatMessage(ChatMessage.Role.COACH, errorMessage),
                         isThinking = false,
-                        error      = "Could not reach the coach. Try again.",
+                        error      = null,
                     )
                 }
             }

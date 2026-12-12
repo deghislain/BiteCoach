@@ -109,6 +109,20 @@ class AddProductViewModel @Inject constructor(
     /** Called after the camera returns success — run OCR on the captured image. */
     fun onPhotoTaken(context: Context) {
         val uri = _uiState.value.photoUri ?: return
+        runOcr(uri, context)
+    }
+
+    /**
+     * Called when the user picks an image from the gallery.
+     * Unlike [onPhotoTaken], the URI comes directly from the picker so we
+     * update [photoUri] here before running OCR.
+     */
+    fun onGalleryImagePicked(uri: Uri, context: Context) {
+        _uiState.update { it.copy(photoUri = uri, showCameraPrompt = false) }
+        runOcr(uri, context)
+    }
+
+    private fun runOcr(uri: Uri, context: Context) {
         viewModelScope.launch {
             _uiState.update { it.copy(ocrStatus = OcrStatus.SCANNING) }
             val facts = withContext(Dispatchers.IO) {

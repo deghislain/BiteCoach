@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Photo
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -62,13 +63,20 @@ fun AddProductScreen(
         if (uiState.saved) onDone()
     }
 
-    // ── Permission + camera launchers ──────────────────────────────────────────
+    // ── Permission + camera + gallery launchers ────────────────────────────────
 
-    // Step 2: captures the photo; on success hands the URI to the ViewModel
+    // Camera: captures to a temp URI pre-allocated by preparePhotoUri()
     val cameraLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.TakePicture()
     ) { success ->
         if (success) viewModel.onPhotoTaken(context)
+    }
+
+    // Gallery: lets the user pick any image/* from the device photo library
+    val galleryLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) viewModel.onGalleryImagePicked(uri, context)
     }
 
     // Helper: allocate a URI and launch the camera – called once permission is confirmed
@@ -251,8 +259,9 @@ fun AddProductScreen(
 
             // ── Nutrition label section ────────────────────────────────────────
             NutritionLabelSection(
-                uiState     = uiState,
-                onTakePhoto = ::onOpenCamera,
+                uiState          = uiState,
+                onTakePhoto      = ::onOpenCamera,
+                onPickFromGallery = { galleryLauncher.launch("image/*") },
             )
 
             HorizontalDivider()
@@ -292,6 +301,7 @@ fun AddProductScreen(
 private fun NutritionLabelSection(
     uiState: AddProductUiState,
     onTakePhoto: () -> Unit,
+    onPickFromGallery: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
 
@@ -366,17 +376,27 @@ private fun NutritionLabelSection(
             }
         }
 
-        // Camera button — always visible so the user can take or retake a photo
-        OutlinedButton(
-            onClick  = onTakePhoto,
-            modifier = Modifier.fillMaxWidth(),
-            enabled  = uiState.ocrStatus != OcrStatus.SCANNING,
-        ) {
-            Icon(Icons.Default.CameraAlt, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text(
-                if (uiState.photoUri == null) "Scan nutrition label" else "Retake photo"
-            )
+        // Camera + gallery buttons side by side
+        val buttonsEnabled = uiState.ocrStatus != OcrStatus.SCANNING
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+                onClick  = onTakePhoto,
+                modifier = Modifier.weight(1f),
+                enabled  = buttonsEnabled,
+            ) {
+                Icon(Icons.Default.CameraAlt, contentDescription = null)
+                Spacer(Modifier.width(6.dp))
+                Text(if (uiState.photoUri == null) "Camera" else "Retake")
+            }
+            OutlinedButton(
+                onClick  = onPickFromGallery,
+                modifier = Modifier.weight(1f),
+                enabled  = buttonsEnabled,
+            ) {
+                Icon(Icons.Default.Photo, contentDescription = null)
+                Spacer(Modifier.width(6.dp))
+                Text("Gallery")
+            }
         }
     }
 }

@@ -128,6 +128,7 @@ fun CreateListScreen(
 fun ListDetailScreen(
     listId: Long,
     onAddProduct: () -> Unit,
+    onEditProduct: (productId: Long) -> Unit,
     onRecommend: () -> Unit,
     onBack: () -> Unit,
     viewModel: GroceryViewModel = hiltViewModel(),
@@ -177,6 +178,7 @@ fun ListDetailScreen(
                 SwipeToDeleteItem(
                     item     = item,
                     onDelete = { viewModel.removeItem(item.id) },
+                    onEdit   = { onEditProduct(item.product.id) },
                 )
                 HorizontalDivider()
             }
@@ -201,44 +203,88 @@ fun ListDetailScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SwipeToDeleteItem(item: ListItem, onDelete: () -> Unit) {
+private fun SwipeToDeleteItem(
+    item: ListItem,
+    onDelete: () -> Unit,
+    onEdit: () -> Unit,
+) {
+    // confirmValueChange is the correct place to trigger deletion: it fires
+    // after the dismiss animation completes, so the item leaves the screen
+    // cleanly before the ViewModel removes it from the list.
     val dismissState = rememberSwipeToDismissBoxState(
-        confirmValueChange = { it == SwipeToDismissBoxValue.EndToStart },
+        confirmValueChange = { value ->
+            if (value == SwipeToDismissBoxValue.EndToStart) {
+                onDelete()
+                true
+            } else false
+        },
     )
 
-    LaunchedEffect(dismissState.currentValue) {
-        if (dismissState.currentValue == SwipeToDismissBoxValue.EndToStart) {
-            onDelete()
-        }
-    }
-
     SwipeToDismissBox(
-        state            = dismissState,
+        state             = dismissState,
+        enableDismissFromStartToEnd = false,
         backgroundContent = {
+            val triggered = dismissState.targetValue == SwipeToDismissBoxValue.EndToStart
             val color by animateColorAsState(
-                targetValue = if (dismissState.targetValue == SwipeToDismissBoxValue.EndToStart)
-                    MaterialTheme.colorScheme.errorContainer
-                else
-                    Color.Transparent,
+                targetValue = if (triggered) MaterialTheme.colorScheme.errorContainer
+                              else           Color.Transparent,
                 label = "swipe_bg",
+            )
+            val scale by animateFloatAsState(
+                targetValue = if (triggered) 1f else 0.75f,
+                label = "swipe_icon_scale",
             )
             Box(
                 Modifier.fillMaxSize().background(color).padding(end = 20.dp),
                 contentAlignment = Alignment.CenterEnd,
             ) {
                 Icon(
-                    imageVector = Icons.Default.Delete,
+                    imageVector        = Icons.Default.Delete,
                     contentDescription = "Delete",
-                    tint = MaterialTheme.colorScheme.onErrorContainer,
+                    tint               = MaterialTheme.colorScheme.onErrorContainer,
+                    modifier           = Modifier.scale(scale),
                 )
             }
         },
-        enableDismissFromStartToEnd = false,
     ) {
-        ListItem(
-            headlineContent   = { Text(item.product.name) },
-            supportingContent = { Text("${item.product.storeName} · €${"%.2f".format(item.product.price)} · qty ${item.qtyOrdered}") },
-            trailingContent   = { Text(item.product.quantity) },
-        )
+        // Surface gives the foreground content a solid background so the red
+        // delete background is only revealed when swiping — not always visible.
+        Surface(color = MaterialTheme.colorScheme.surface) {
+            ListItem(
+                headlineContent   = {
+                    Text(
+                        text     = item.product.name,
+                        style    = MaterialTheme.typography.bodyLarge,
+                        color    = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.clickable(onClick = onEdit),
+                    )
+                },
+                supportingContent = {
+                    Text("${item.product.storeName} · €${"%.2f".format(item.product.price)} · qty ${item.qtyOrdered}")
+                },
+                // Trailing: package quantity label + explicit delete icon button
+                trailingContent = {
+                    Row(
+                        verticalAlignment     = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        if (item.product.quantity.isNotBlank()) {
+                            Text(
+                                text  = item.product.quantity,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        IconButton(onClick = onDelete) {
+                            Icon(
+                                imageVector        = Icons.Default.Delete,
+                                contentDescription = "Remove from list",
+                                tint               = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                    }
+                },
+            )
+        }
     }
 }

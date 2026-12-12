@@ -39,6 +39,7 @@ import com.bitecoach.app.ui.grocery.CreateListScreen
 import com.bitecoach.app.ui.grocery.GroceryListsScreen
 import com.bitecoach.app.ui.grocery.ListDetailScreen
 import com.bitecoach.app.ui.product.AddProductScreen
+import com.bitecoach.app.ui.product.EditProductScreen
 import com.bitecoach.app.ui.profile.ProfileScreen
 import com.bitecoach.app.ui.recommendations.RecommendationsScreen
 import com.bitecoach.app.ui.settings.SettingsScreen
@@ -162,10 +163,13 @@ fun BiteCoachNavGraph(
             ) { backStack ->
                 val listId = backStack.arguments?.getLong(Screen.ARG_LIST_ID) ?: return@composable
                 ListDetailScreen(
-                    listId       = listId,
-                    onAddProduct = { navController.navigate(Screen.AddProduct.withId(listId)) },
-                    onRecommend  = { navController.navigate(Screen.Recommendations.withId(listId)) },
-                    onBack       = { navController.popBackStack() },
+                    listId        = listId,
+                    onAddProduct  = { navController.navigate(Screen.AddProduct.withId(listId)) },
+                    onEditProduct = { productId ->
+                        navController.navigate(Screen.EditProduct.withIds(listId, productId))
+                    },
+                    onRecommend   = { navController.navigate(Screen.Recommendations.withId(listId)) },
+                    onBack        = { navController.popBackStack() },
                 )
             }
             composable(
@@ -177,6 +181,19 @@ fun BiteCoachNavGraph(
                     listId = listId,
                     onDone = { navController.popBackStack() },
                     onBack = { navController.popBackStack() },
+                )
+            }
+            composable(
+                route     = Screen.EditProduct.route,
+                arguments = Screen.EditProduct.navArguments,
+            ) { backStack ->
+                val listId    = backStack.arguments?.getLong(Screen.ARG_LIST_ID)    ?: return@composable
+                val productId = backStack.arguments?.getLong(Screen.ARG_PRODUCT_ID) ?: return@composable
+                EditProductScreen(
+                    productId = productId,
+                    listId    = listId,
+                    onDone    = { navController.popBackStack() },
+                    onBack    = { navController.popBackStack() },
                 )
             }
             composable(

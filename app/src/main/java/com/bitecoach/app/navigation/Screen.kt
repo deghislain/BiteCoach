@@ -42,6 +42,14 @@ sealed class Screen(val route: String) {
         fun withId(id: Long) = "add_product/$id"
     }
 
+    data object EditProduct : Screen("edit_product/{${ARG_LIST_ID}}/{${ARG_PRODUCT_ID}}") {
+        override val navArguments = listOf(
+            navArgument(ARG_LIST_ID)    { type = NavType.LongType },
+            navArgument(ARG_PRODUCT_ID) { type = NavType.LongType },
+        )
+        fun withIds(listId: Long, productId: Long) = "edit_product/$listId/$productId"
+    }
+
     data object Recommendations : Screen("recommendations/{${ARG_LIST_ID}}") {
         override val navArguments = listOf(
             navArgument(ARG_LIST_ID) { type = NavType.LongType }
@@ -50,7 +58,7 @@ sealed class Screen(val route: String) {
     }
 
     companion object {
-        /** Shared argument key used by all list-scoped destinations. */
-        const val ARG_LIST_ID = "listId"
+        const val ARG_LIST_ID    = "listId"
+        const val ARG_PRODUCT_ID = "productId"
     }
 }
