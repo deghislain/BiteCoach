@@ -28,7 +28,10 @@ object DatabaseModule {
         val builder = Room.databaseBuilder(
             context, BiteCoachDatabase::class.java, "bitecoach.db"
         )
-            .addMigrations(BiteCoachDatabase.MIGRATION_1_2)
+            .addMigrations(
+                BiteCoachDatabase.MIGRATION_1_2,
+                BiteCoachDatabase.MIGRATION_2_3,
+            )
             .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
 
         if (!BuildConfig.DEBUG) {
@@ -56,4 +59,5 @@ object DatabaseModule {
     @Provides fun provideListItemDao(db: BiteCoachDatabase)     = db.listItemDao()
     @Provides fun providePriceDealDao(db: BiteCoachDatabase)    = db.priceDealDao()
     @Provides fun provideStoreUrlDao(db: BiteCoachDatabase)     = db.storeUrlDao()
+    @Provides fun provideChatMessageDao(db: BiteCoachDatabase)  = db.chatMessageDao()
 }

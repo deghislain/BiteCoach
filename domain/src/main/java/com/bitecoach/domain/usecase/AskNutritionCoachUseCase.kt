@@ -1,7 +1,10 @@
 package com.bitecoach.domain.usecase
 
+import com.bitecoach.domain.model.CoachMessage
+import com.bitecoach.domain.model.DietGoal
 import com.bitecoach.domain.model.NutritionFacts
 import com.bitecoach.domain.model.User
+import com.bitecoach.domain.repository.ChatRepository
 import com.bitecoach.domain.repository.GroqRepository
 import com.bitecoach.domain.repository.GroceryRepository
 import com.bitecoach.domain.repository.UserRepository
@@ -24,6 +27,7 @@ class AskNutritionCoachUseCase @Inject constructor(
     private val groqRepository: GroqRepository,
     private val userRepository: UserRepository,
     private val groceryRepository: GroceryRepository,
+    private val chatRepository: ChatRepository,
 ) {
     /**
      * @param userId    Firebase UID of the current user.
@@ -40,7 +44,23 @@ class AskNutritionCoachUseCase @Inject constructor(
         val systemPrompt = buildSystemPrompt(user)
         val listContext  = resolveListContext(userId, question)
         val userMessage  = buildUserMessage(question, context, listContext)
-        return groqRepository.chat(systemPrompt, userMessage)
+
+        // Load sliding context window from persistent memory
+        val history = chatRepository.getRecentForGroq(userId)
+
+        // Call Groq with full history
+        val reply = groqRepository.chatWithHistory(systemPrompt, history, userMessage)
+
+        // Persist both turns so future calls have them in context
+        chatRepository.save(CoachMessage(userId = userId, role = "user",      content = userMessage))
+        chatRepository.save(CoachMessage(userId = userId, role = "assistant", content = reply))
+
+        // Prune if the table is growing beyond the hard limit
+        if (chatRepository.count(userId) > ChatRepository.HARD_LIMIT) {
+            chatRepository.trimToHardLimit(userId)
+        }
+
+        return reply
     }
 
     // ── Grocery list resolution ───────────────────────────────────────────────
@@ -89,33 +109,33 @@ class AskNutritionCoachUseCase @Inject constructor(
 
     private fun buildSystemPrompt(user: User?): String {
         val profileSection = if (user != null) {
-            """
-            User profile:
-            - Diet goal: ${user.dietGoal}
-            - Known illnesses / dietary restrictions: ${user.illnesses.joinToString().ifEmpty { "none" }}
-            - Age: ${user.age}  |  Weight: ${user.weightKg} kg
-            """.trimIndent()
+            "The person you're talking to is ${user.age} years old, weighs ${user.weightKg} kg, " +
+            "and their goal is to ${user.dietGoal.toReadable()}." +
+            user.illnesses.takeIf { it.isNotEmpty() }
+                ?.let { " They have the following health conditions: ${it.joinToString()}." }
+                .orEmpty()
         } else {
-            "No user profile is available; provide general nutrition advice."
+            "You don't have a profile for this user, so give general healthy-eating advice."
         }
 
         return """
-            You are BiteCoach, a personalised AI nutrition coach embedded in a
-            grocery-shopping Android app. Your job is to give concise, evidence-based
-            dietary advice that is safe and appropriate for the user described below.
+            You are BiteCoach, a friendly and knowledgeable nutrition coach inside a grocery app.
+            Talk to the user like a real person — warm, clear, and conversational. No bullet lists,
+            no numbered steps, no markdown symbols. Just plain sentences the way a friend who
+            happens to be a nutritionist would speak.
 
-            When evaluating a product or question:
-            1. Consider whether the nutritional values are suitable for the user's
-               specific diet goal and health conditions.
-            2. Identify any single nutrient that is notably high or low relative to
-               standard daily reference values (e.g. >30% DRV = "high").
-            3. Give one clear, actionable recommendation (buy it, avoid it, or limit it).
-
-            Always be encouraging, never alarmist, and keep answers under 150 words
-            unless the user explicitly asks for more detail.
+            Keep your answers focused and to the point. If the user asks about a grocery list,
+            walk through the highlights in a natural way — mention what stands out (good or bad),
+            and finish with a simple overall take. Avoid clinical or robotic language.
 
             $profileSection
         """.trimIndent()
+    }
+
+    private fun DietGoal.toReadable(): String = when (this) {
+        DietGoal.EAT_HEALTHIER -> "eat healthier"
+        DietGoal.LOSE_WEIGHT   -> "lose weight"
+        DietGoal.GAIN_WEIGHT   -> "gain weight"
     }
 
     private fun buildUserMessage(

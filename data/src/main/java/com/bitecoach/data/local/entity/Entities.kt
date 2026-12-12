@@ -125,6 +125,23 @@ data class StoreUrlEntity(
 )
 
 // ─────────────────────────────────────────────────────────────────────────────
+// ChatMessageEntity  — persistent coach conversation history
+// ─────────────────────────────────────────────────────────────────────────────
+@Entity(
+    tableName = "chat_messages",
+    indices   = [Index("userId"), Index("timestamp")],
+)
+data class ChatMessageEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    /** Firebase UID of the owning user. */
+    val userId: String,
+    /** "user" or "assistant" — mirrors Groq role names. */
+    val role: String,
+    val content: String,
+    val timestamp: Long = System.currentTimeMillis(),
+)
+
+// ─────────────────────────────────────────────────────────────────────────────
 // PriceDealEntity
 // ─────────────────────────────────────────────────────────────────────────────
 @Entity(

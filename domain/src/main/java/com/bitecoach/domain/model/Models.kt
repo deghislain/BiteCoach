@@ -97,3 +97,13 @@ data class Recommendation(
 )
 
 enum class RecommendationType { DIET, PRICE }
+
+/** A single turn in the persistent coach conversation. */
+data class CoachMessage(
+    val id: Long      = 0,
+    val userId: String,
+    /** "user" or "assistant" — mirrors Groq role names. */
+    val role: String,
+    val content: String,
+    val timestamp: Long = System.currentTimeMillis(),
+)

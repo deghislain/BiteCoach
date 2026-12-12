@@ -7,6 +7,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Upsert
+import com.bitecoach.data.local.entity.ChatMessageEntity
 import com.bitecoach.data.local.entity.FamilyMemberEntity
 import com.bitecoach.data.local.entity.GroceryListEntity
 import com.bitecoach.data.local.entity.ListItemEntity
@@ -185,4 +186,58 @@ interface StoreUrlDao {
 
     @Query("DELETE FROM store_urls WHERE storeUrlId = :id")
     suspend fun deleteById(id: Long)
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ChatMessageDao  — persistent coach conversation memory
+// ─────────────────────────────────────────────────────────────────────────────
+@Dao
+interface ChatMessageDao {
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(message: ChatMessageEntity)
+
+    /**
+     * Returns the most recent [limit] messages for [userId] in chronological
+     * order (oldest first) — ready to pass directly to Groq as the conversation
+     * history array.
+     */
+    @Query("""
+        SELECT * FROM (
+            SELECT * FROM chat_messages
+            WHERE userId = :userId
+            ORDER BY timestamp DESC
+            LIMIT :limit
+        ) ORDER BY timestamp ASC
+    """)
+    suspend fun getRecent(userId: String, limit: Int): List<ChatMessageEntity>
+
+    /** Full history as a reactive Flow — drives the UI chat transcript. */
+    @Query("SELECT * FROM chat_messages WHERE userId = :userId ORDER BY timestamp ASC")
+    fun observeAll(userId: String): Flow<List<ChatMessageEntity>>
+
+    /** Total message count — used to decide when to trigger summarisation. */
+    @Query("SELECT COUNT(*) FROM chat_messages WHERE userId = :userId")
+    suspend fun countForUser(userId: String): Int
+
+    /**
+     * Deletes the oldest [keepCount] messages beyond [keepCount] rows,
+     * keeping the conversation table bounded.
+     * Called when count exceeds [HARD_LIMIT] to prevent unbounded DB growth.
+     */
+    @Query("""
+        DELETE FROM chat_messages
+        WHERE userId = :userId
+          AND id NOT IN (
+              SELECT id FROM chat_messages
+              WHERE userId = :userId
+              ORDER BY timestamp DESC
+              LIMIT :keepCount
+          )
+    """)
+    suspend fun trimToNewest(userId: String, keepCount: Int)
+
+    /** Wipe all messages for a user (e.g. on account deletion or logout). */
+    @Query("DELETE FROM chat_messages WHERE userId = :userId")
+    suspend fun deleteAll(userId: String)
 }

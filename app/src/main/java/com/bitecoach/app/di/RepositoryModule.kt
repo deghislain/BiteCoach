@@ -1,11 +1,13 @@
 package com.bitecoach.app.di
 
+import com.bitecoach.data.repository.ChatRepositoryImpl
 import com.bitecoach.data.repository.GroceryRepositoryImpl
 import com.bitecoach.data.repository.GroqRepositoryImpl
 import com.bitecoach.data.repository.PriceRepositoryImpl
 import com.bitecoach.data.repository.ProductRepositoryImpl
 import com.bitecoach.data.repository.StoreUrlRepositoryImpl
 import com.bitecoach.data.repository.UserRepositoryImpl
+import com.bitecoach.domain.repository.ChatRepository
 import com.bitecoach.domain.repository.GroceryRepository
 import com.bitecoach.domain.repository.GroqRepository
 import com.bitecoach.domain.repository.PriceRepository
@@ -42,4 +44,7 @@ abstract class RepositoryModule {
 
     @Binds @Singleton
     abstract fun bindStoreUrlRepository(impl: StoreUrlRepositoryImpl): StoreUrlRepository
+
+    @Binds @Singleton
+    abstract fun bindChatRepository(impl: ChatRepositoryImpl): ChatRepository
 }

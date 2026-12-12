@@ -14,6 +14,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import kotlinx.coroutines.launch
@@ -37,7 +41,7 @@ fun NutritionCoachScreen(
     val listState  = rememberLazyListState()
     val scope      = rememberCoroutineScope()
 
-    // Auto-scroll to the latest message whenever the list grows
+    // Auto-scroll to the latest message whenever the list grows or history loads
     LaunchedEffect(uiState.messages.size) {
         if (uiState.messages.isNotEmpty()) {
             scope.launch {
@@ -78,6 +82,17 @@ fun NutritionCoachScreen(
             }
         },
     ) { innerPadding ->
+        // Show a spinner while Room history is being hydrated on first open
+        if (uiState.isLoadingHistory) {
+            Box(
+                Modifier.fillMaxSize().padding(innerPadding),
+                contentAlignment = Alignment.Center,
+            ) {
+                CircularProgressIndicator()
+            }
+            return@Scaffold
+        }
+
         LazyColumn(
             state           = listState,
             contentPadding  = innerPadding,
@@ -124,13 +139,20 @@ fun NutritionCoachScreen(
 
 @Composable
 private fun ChatBubble(msg: ChatMessage) {
-    val isUser          = msg.role == ChatMessage.Role.USER
-    val bubbleColor     = if (isUser) MaterialTheme.colorScheme.primaryContainer
-                          else        MaterialTheme.colorScheme.surfaceVariant
-    val textColor       = if (isUser) MaterialTheme.colorScheme.onPrimaryContainer
-                          else        MaterialTheme.colorScheme.onSurfaceVariant
-    val alignment       = if (isUser) Arrangement.End else Arrangement.Start
-    val cornerShape     = if (isUser) {
+    val isUser      = msg.role == ChatMessage.Role.USER
+    val bubbleColor = if (isUser) MaterialTheme.colorScheme.primaryContainer
+                     else        MaterialTheme.colorScheme.surfaceVariant
+    val textColor   = if (isUser) MaterialTheme.colorScheme.onPrimaryContainer
+                     else        MaterialTheme.colorScheme.onSurfaceVariant
+    val alignment   = if (isUser) Arrangement.End else Arrangement.Start
+    // User bubbles sit on the right with a max width; coach bubbles use the
+    // full available width so long conversational replies aren't cramped.
+    val bubbleModifier = if (isUser) {
+        Modifier.widthIn(max = 280.dp)
+    } else {
+        Modifier.fillMaxWidth()
+    }
+    val cornerShape = if (isUser) {
         RoundedCornerShape(topStart = 16.dp, topEnd = 4.dp, bottomStart = 16.dp, bottomEnd = 16.dp)
     } else {
         RoundedCornerShape(topStart = 4.dp, topEnd = 16.dp, bottomStart = 16.dp, bottomEnd = 16.dp)
@@ -141,18 +163,74 @@ private fun ChatBubble(msg: ChatMessage) {
         horizontalArrangement = alignment,
     ) {
         Box(
-            modifier = Modifier
-                .widthIn(max = 280.dp)
+            modifier = bubbleModifier
                 .clip(cornerShape)
                 .background(bubbleColor)
                 .padding(horizontal = 14.dp, vertical = 10.dp),
         ) {
+            if (isUser) {
+                // User messages are plain text — render as-is.
+                Text(
+                    text  = msg.text,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = textColor,
+                )
+            } else {
+                // Coach messages: render with inline bold support and proper
+                // paragraph spacing so multi-paragraph replies feel natural.
+                CoachMessageText(text = msg.text, color = textColor)
+            }
+        }
+    }
+}
+
+/**
+ * Renders a coach reply with two lightweight enhancements over plain [Text]:
+ *
+ * 1. **Paragraph spacing** — blank lines in the model's output become visible
+ *    gaps between paragraphs instead of collapsing into a single wall of text.
+ * 2. **Inline bold** — `**word**` markers are rendered as bold spans so the
+ *    model can naturally emphasise a product name or key figure.
+ *
+ * No external markdown library is required; this covers the patterns the LLM
+ * actually produces in conversational replies.
+ */
+@Composable
+private fun CoachMessageText(text: String, color: androidx.compose.ui.graphics.Color) {
+    val paragraphs = text.trim().split(Regex("\\n{2,}"))
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        paragraphs.forEach { paragraph ->
             Text(
-                text  = msg.text,
+                text  = paragraph.trim().toBoldAnnotatedString(),
                 style = MaterialTheme.typography.bodyMedium,
-                color = textColor,
+                color = color,
             )
         }
+    }
+}
+
+/**
+ * Converts a string with `**word**` markers into an [AnnotatedString] where
+ * the delimited spans are rendered bold. Everything outside the markers is
+ * emitted as normal weight. Single newlines within a paragraph are preserved.
+ */
+private fun String.toBoldAnnotatedString() = buildAnnotatedString {
+    val boldPattern = Regex("""\*\*(.+?)\*\*""")
+    var cursor = 0
+    boldPattern.findAll(this@toBoldAnnotatedString).forEach { match ->
+        // Append the plain text before this bold span
+        if (match.range.first > cursor) {
+            append(this@toBoldAnnotatedString.substring(cursor, match.range.first))
+        }
+        // Append the bold span (group 1 = text without the ** markers)
+        withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
+            append(match.groupValues[1])
+        }
+        cursor = match.range.last + 1
+    }
+    // Append any remaining plain text after the last match
+    if (cursor < this@toBoldAnnotatedString.length) {
+        append(this@toBoldAnnotatedString.substring(cursor))
     }
 }
 
