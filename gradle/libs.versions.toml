@@ -52,6 +52,31 @@ espresso         = "3.6.1"
 mockk            = "1.13.11"
 coroutinesTest   = "1.8.1"
 
+# ── KMP additions ─────────────────────────────────────────────────────────────
+# Compose Multiplatform
+composeMultiplatform = "1.8.1"
+
+# SQLDelight (replaces Room in shared module)
+sqldelight       = "2.0.2"
+
+# Ktor (replaces Retrofit + OkHttp in shared module)
+ktor             = "3.1.3"
+
+# Koin (replaces Hilt in shared module)
+koin             = "4.0.4"
+
+# Firebase KMP (gitlive wrapper over native Firebase SDKs)
+firebaseKmp      = "2.1.0"
+
+# Coil 3 (KMP-ready, replaces coil 2 in composeApp)
+coil3            = "3.1.0"
+
+# Multiplatform Settings (replaces EncryptedSharedPreferences in shared module)
+multiplatformSettings = "1.3.0"
+
+# Coroutines (native-mt not needed from Kotlin 1.9+; standard is KMP-safe)
+coroutines       = "1.10.2"
+
 [libraries]
 # Kotlin / Core
 core-ktx              = { group = "androidx.core",          name = "core-ktx",                    version.ref = "coreKtx" }
@@ -136,6 +161,43 @@ compose-ui-test       = { group = "androidx.compose.ui",    name = "ui-test-juni
 compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
 work-testing          = { group = "androidx.work",          name = "work-testing",                version.ref = "workManager" }
 
+# ── KMP library additions ──────────────────────────────────────────────────────
+
+# Coroutines (KMP)
+coroutines-core       = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core",   version.ref = "coroutines" }
+
+# SQLDelight
+sqldelight-runtime       = { group = "app.cash.sqldelight", name = "runtime",                      version.ref = "sqldelight" }
+sqldelight-coroutines    = { group = "app.cash.sqldelight", name = "coroutines-extensions",         version.ref = "sqldelight" }
+sqldelight-android       = { group = "app.cash.sqldelight", name = "android-driver",               version.ref = "sqldelight" }
+sqldelight-native        = { group = "app.cash.sqldelight", name = "native-driver",                version.ref = "sqldelight" }
+sqldelight-primitive-adapters = { group = "app.cash.sqldelight", name = "primitive-adapters",      version.ref = "sqldelight" }
+
+# Ktor
+ktor-client-core         = { group = "io.ktor", name = "ktor-client-core",                         version.ref = "ktor" }
+ktor-client-cio          = { group = "io.ktor", name = "ktor-client-cio",                          version.ref = "ktor" }
+ktor-client-darwin       = { group = "io.ktor", name = "ktor-client-darwin",                       version.ref = "ktor" }
+ktor-client-content-neg  = { group = "io.ktor", name = "ktor-client-content-negotiation",          version.ref = "ktor" }
+ktor-serialization-json  = { group = "io.ktor", name = "ktor-serialization-kotlinx-json",          version.ref = "ktor" }
+ktor-client-logging      = { group = "io.ktor", name = "ktor-client-logging",                      version.ref = "ktor" }
+
+# Koin
+koin-core                = { group = "io.insert-koin", name = "koin-core",                         version.ref = "koin" }
+koin-android             = { group = "io.insert-koin", name = "koin-android",                      version.ref = "koin" }
+koin-compose             = { group = "io.insert-koin", name = "koin-compose",                      version.ref = "koin" }
+
+# Firebase KMP (gitlive wrapper)
+firebase-kmp-auth        = { group = "dev.gitlive", name = "firebase-auth",                        version.ref = "firebaseKmp" }
+firebase-kmp-functions   = { group = "dev.gitlive", name = "firebase-functions",                   version.ref = "firebaseKmp" }
+
+# Coil 3 (KMP)
+coil3-compose            = { group = "io.coil-kt.coil3", name = "coil-compose",                   version.ref = "coil3" }
+coil3-network-ktor       = { group = "io.coil-kt.coil3", name = "coil-network-ktor3",             version.ref = "coil3" }
+
+# Multiplatform Settings
+multiplatform-settings   = { group = "com.russhwolf", name = "multiplatform-settings",             version.ref = "multiplatformSettings" }
+multiplatform-settings-no-arg = { group = "com.russhwolf", name = "multiplatform-settings-no-arg", version.ref = "multiplatformSettings" }
+
 [plugins]
 android-application   = { id = "com.android.application",          version.ref = "agp" }
 android-library       = { id = "com.android.library",              version.ref = "agp" }
@@ -146,3 +208,7 @@ kotlin-serialization  = { id = "org.jetbrains.kotlin.plugin.serialization", vers
 compose-compiler      = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 hilt                  = { id = "com.google.dagger.hilt.android",    version.ref = "hilt" }
 google-services       = { id = "com.google.gms.google-services",    version.ref = "googleServices" }
+# KMP plugins
+kotlin-multiplatform  = { id = "org.jetbrains.kotlin.multiplatform",         version.ref = "kotlin" }
+compose-multiplatform = { id = "org.jetbrains.compose",                      version.ref = "composeMultiplatform" }
+sqldelight            = { id = "app.cash.sqldelight",                        version.ref = "sqldelight" }

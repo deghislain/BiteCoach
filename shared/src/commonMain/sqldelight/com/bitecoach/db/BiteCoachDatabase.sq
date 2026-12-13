@@ -1,0 +1,237 @@
+-- BiteCoach SQLDelight schema
+-- File: shared/src/commonMain/sqldelight/com/bitecoach/db/BiteCoachDatabase.sq
+--
+-- This schema is equivalent to the Room v3 schema defined in
+-- data/src/main/java/com/bitecoach/data/local/BiteCoachDatabase.kt
+-- (entities: User, FamilyMember, Product, GroceryList, ListItem,
+--  PriceDeal, StoreUrl, ChatMessage, ProductFts).
+--
+-- SQLDelight generates type-safe Kotlin query classes from this file for both
+-- Android (JVM) and iOS (Kotlin/Native).  No runtime annotations required.
+
+-- ─────────────────────────────────────────────────────────────────────────────
+-- users
+-- ─────────────────────────────────────────────────────────────────────────────
+CREATE TABLE users (
+    user_id    TEXT    PRIMARY KEY NOT NULL,
+    email      TEXT    NOT NULL,
+    name       TEXT    NOT NULL,
+    age        INTEGER NOT NULL,
+    weight_kg  REAL    NOT NULL,
+    illnesses  TEXT    NOT NULL DEFAULT '',
+    diet_goal  TEXT    NOT NULL DEFAULT 'EAT_HEALTHIER'
+);
+
+upsertUser:
+INSERT OR REPLACE INTO users VALUES (?, ?, ?, ?, ?, ?, ?);
+
+selectUser:
+SELECT * FROM users WHERE user_id = ?;
+
+deleteUser:
+DELETE FROM users WHERE user_id = ?;
+
+-- ─────────────────────────────────────────────────────────────────────────────
+-- family_members
+-- ─────────────────────────────────────────────────────────────────────────────
+CREATE TABLE family_members (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id    TEXT    NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    name       TEXT    NOT NULL,
+    age        INTEGER NOT NULL,
+    weight_kg  REAL    NOT NULL
+);
+
+CREATE INDEX idx_family_members_user_id ON family_members(user_id);
+
+insertFamilyMember:
+INSERT INTO family_members (user_id, name, age, weight_kg) VALUES (?, ?, ?, ?);
+
+deleteFamilyMember:
+DELETE FROM family_members WHERE id = ?;
+
+selectFamilyMembers:
+SELECT * FROM family_members WHERE user_id = ?;
+
+deleteFamilyMembersForUser:
+DELETE FROM family_members WHERE user_id = ?;
+
+-- ─────────────────────────────────────────────────────────────────────────────
+-- products
+-- ─────────────────────────────────────────────────────────────────────────────
+CREATE TABLE products (
+    product_id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id           TEXT    NOT NULL,
+    name              TEXT    NOT NULL,
+    description       TEXT    NOT NULL DEFAULT '',
+    price             REAL    NOT NULL,
+    store_name        TEXT    NOT NULL,
+    quantity          TEXT    NOT NULL,
+    nutrition_json    TEXT,
+    label_image_path  TEXT,
+    created_at        INTEGER NOT NULL
+);
+
+CREATE INDEX idx_products_user_id ON products(user_id);
+
+upsertProduct:
+INSERT OR REPLACE INTO products VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+selectAllProducts:
+SELECT * FROM products WHERE user_id = ? ORDER BY created_at DESC;
+
+selectProductById:
+SELECT * FROM products WHERE product_id = ?;
+
+deleteProduct:
+DELETE FROM products WHERE product_id = ?;
+
+-- ─────────────────────────────────────────────────────────────────────────────
+-- products_fts  (FTS5 virtual table for autocomplete)
+-- ─────────────────────────────────────────────────────────────────────────────
+CREATE VIRTUAL TABLE products_fts USING fts5(
+    name,
+    content = products,
+    content_rowid = product_id
+);
+
+searchProductsByName:
+SELECT products.* FROM products
+INNER JOIN products_fts ON products.product_id = products_fts.rowid
+WHERE products_fts MATCH ? AND products.user_id = ?
+ORDER BY rank;
+
+-- ─────────────────────────────────────────────────────────────────────────────
+-- grocery_lists
+-- ─────────────────────────────────────────────────────────────────────────────
+CREATE TABLE grocery_lists (
+    list_id      INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id      TEXT    NOT NULL,
+    name         TEXT    NOT NULL,
+    created_date INTEGER NOT NULL
+);
+
+CREATE INDEX idx_grocery_lists_user_id ON grocery_lists(user_id);
+
+insertGroceryList:
+INSERT INTO grocery_lists (user_id, name, created_date) VALUES (?, ?, ?);
+
+selectAllLists:
+SELECT * FROM grocery_lists WHERE user_id = ? ORDER BY created_date DESC;
+
+selectListById:
+SELECT * FROM grocery_lists WHERE list_id = ?;
+
+selectListsInRange:
+SELECT * FROM grocery_lists WHERE user_id = ? AND created_date >= ? ORDER BY created_date DESC;
+
+deleteList:
+DELETE FROM grocery_lists WHERE list_id = ?;
+
+-- ─────────────────────────────────────────────────────────────────────────────
+-- list_items
+-- ─────────────────────────────────────────────────────────────────────────────
+CREATE TABLE list_items (
+    item_id     INTEGER PRIMARY KEY AUTOINCREMENT,
+    list_id     INTEGER NOT NULL REFERENCES grocery_lists(list_id) ON DELETE CASCADE,
+    product_id  INTEGER NOT NULL REFERENCES products(product_id),
+    qty_ordered INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE INDEX idx_list_items_list_id    ON list_items(list_id);
+CREATE INDEX idx_list_items_product_id ON list_items(product_id);
+
+insertListItem:
+INSERT INTO list_items (list_id, product_id, qty_ordered) VALUES (?, ?, ?);
+
+deleteListItem:
+DELETE FROM list_items WHERE item_id = ?;
+
+selectItemsForList:
+SELECT
+    li.item_id,
+    li.list_id,
+    li.qty_ordered,
+    p.*
+FROM list_items li
+INNER JOIN products p ON li.product_id = p.product_id
+WHERE li.list_id = ?;
+
+observeListTotalPrice:
+SELECT COALESCE(SUM(p.price * li.qty_ordered), 0.0)
+FROM list_items li
+INNER JOIN products p ON li.product_id = p.product_id
+WHERE li.list_id = ?;
+
+-- ─────────────────────────────────────────────────────────────────────────────
+-- price_deals
+-- ─────────────────────────────────────────────────────────────────────────────
+CREATE TABLE price_deals (
+    deal_id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id        TEXT    NOT NULL,
+    product_name   TEXT    NOT NULL,
+    store_name     TEXT    NOT NULL,
+    original_price REAL    NOT NULL,
+    deal_price     REAL    NOT NULL,
+    scraped_at     INTEGER NOT NULL
+);
+
+CREATE INDEX idx_price_deals_user_id      ON price_deals(user_id);
+CREATE INDEX idx_price_deals_product_name ON price_deals(product_name);
+
+upsertDeal:
+INSERT OR REPLACE INTO price_deals VALUES (?, ?, ?, ?, ?, ?, ?);
+
+selectDealsForUser:
+SELECT * FROM price_deals WHERE user_id = ? ORDER BY scraped_at DESC;
+
+selectDealsForProduct:
+SELECT * FROM price_deals WHERE user_id = ? AND product_name = ? ORDER BY deal_price ASC;
+
+purgeOlderThan:
+DELETE FROM price_deals WHERE user_id = ? AND scraped_at < ?;
+
+-- ─────────────────────────────────────────────────────────────────────────────
+-- store_urls
+-- ─────────────────────────────────────────────────────────────────────────────
+CREATE TABLE store_urls (
+    store_url_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id      TEXT    NOT NULL,
+    store_name   TEXT    NOT NULL,
+    store_url    TEXT    NOT NULL,
+    created_at   INTEGER NOT NULL
+);
+
+CREATE INDEX idx_store_urls_user_id ON store_urls(user_id);
+
+insertStoreUrl:
+INSERT INTO store_urls (user_id, store_name, store_url, created_at) VALUES (?, ?, ?, ?);
+
+deleteStoreUrl:
+DELETE FROM store_urls WHERE store_url_id = ?;
+
+selectStoreUrls:
+SELECT * FROM store_urls WHERE user_id = ? ORDER BY created_at ASC;
+
+-- ─────────────────────────────────────────────────────────────────────────────
+-- chat_messages
+-- ─────────────────────────────────────────────────────────────────────────────
+CREATE TABLE chat_messages (
+    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id   TEXT    NOT NULL,
+    role      TEXT    NOT NULL,
+    content   TEXT    NOT NULL,
+    timestamp INTEGER NOT NULL
+);
+
+CREATE INDEX idx_chat_messages_user_id   ON chat_messages(user_id);
+CREATE INDEX idx_chat_messages_timestamp ON chat_messages(timestamp);
+
+insertChatMessage:
+INSERT INTO chat_messages (user_id, role, content, timestamp) VALUES (?, ?, ?, ?);
+
+selectChatMessages:
+SELECT * FROM chat_messages WHERE user_id = ? ORDER BY timestamp ASC;
+
+deleteAllChatMessages:
+DELETE FROM chat_messages WHERE user_id = ?;

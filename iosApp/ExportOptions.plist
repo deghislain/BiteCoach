@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+    ExportOptions.plist
+    Used by the `ios-testflight` Codemagic workflow during `xcodebuild -exportArchive`.
+    Tells Xcode to produce an App Store-compatible IPA signed with the distribution
+    certificate managed by Codemagic's automatic code signing.
+
+    If you want ad-hoc distribution (install directly to registered devices without
+    TestFlight), change `method` to `ad-hoc` and add a `provisioningProfiles` dict.
+-->
+<plist version="1.0">
+<dict>
+    <!-- app-store → TestFlight + App Store -->
+    <key>method</key>
+    <string>app-store</string>
+
+    <key>teamID</key>
+    <!-- Replace XXXXXXXXXX with your 10-character Apple Developer Team ID -->
+    <!-- Found at: developer.apple.com/account → Membership → Team ID -->
+    <string>XXXXXXXXXX</string>
+
+    <!-- Let Xcode resolve the provisioning profile automatically -->
+    <key>signingStyle</key>
+    <string>automatic</string>
+
+    <!-- Strip Swift symbols to reduce IPA size -->
+    <key>stripSwiftSymbols</key>
+    <true/>
+
+    <!-- Upload symbols to Apple for crash report symbolication -->
+    <key>uploadSymbols</key>
+    <true/>
+
+    <!-- Do not embed on-demand resources in the IPA -->
+    <key>embedOnDemandResourcesAssetPacksInBundle</key>
+    <false/>
+</dict>
+</plist>

@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+    Info.plist for BiteCoach iOS
+    Required keys are pre-populated; fill in the values marked TODO before submission.
+
+    Phase M5.4 — camera usage description required for OCR
+    Phase M6.1 — background modes required for BGTaskScheduler
+    Phase M6.2 — BGTaskSchedulerPermittedIdentifiers required for background tasks
+    Phase M7.3 — NSAppTransportSecurity enforces TLS 1.2+
+-->
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key>
+    <string>BiteCoach</string>
+
+    <key>CFBundleDisplayName</key>
+    <string>BiteCoach</string>
+
+    <key>CFBundleIdentifier</key>
+    <string>com.bitecoach.app</string>
+
+    <key>CFBundleVersion</key>
+    <string>1</string>
+
+    <key>CFBundleShortVersionString</key>
+    <string>2.0.0</string>
+
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+
+    <key>CFBundleExecutable</key>
+    <string>$(EXECUTABLE_NAME)</string>
+
+    <key>LSRequiresIPhoneOS</key>
+    <true/>
+
+    <key>UISupportedInterfaceOrientations</key>
+    <array>
+        <string>UIInterfaceOrientationPortrait</string>
+        <string>UIInterfaceOrientationLandscapeLeft</string>
+        <string>UIInterfaceOrientationLandscapeRight</string>
+    </array>
+
+    <!-- iPad orientations -->
+    <key>UISupportedInterfaceOrientations~ipad</key>
+    <array>
+        <string>UIInterfaceOrientationPortrait</string>
+        <string>UIInterfaceOrientationPortraitUpsideDown</string>
+        <string>UIInterfaceOrientationLandscapeLeft</string>
+        <string>UIInterfaceOrientationLandscapeRight</string>
+    </array>
+
+    <!-- ── Privacy usage descriptions (Phase M5.4) ────────────────────────── -->
+    <key>NSCameraUsageDescription</key>
+    <string>BiteCoach uses your camera to scan nutrition labels on food products.</string>
+
+    <key>NSPhotoLibraryUsageDescription</key>
+    <string>BiteCoach can read a photo of a nutrition label from your photo library.</string>
+
+    <!-- ── Background modes (Phase M6.1) ──────────────────────────────────── -->
+    <key>UIBackgroundModes</key>
+    <array>
+        <string>fetch</string>
+        <string>processing</string>
+    </array>
+
+    <!-- ── BGTaskScheduler permitted identifiers (Phase M6.2) ─────────────── -->
+    <key>BGTaskSchedulerPermittedIdentifiers</key>
+    <array>
+        <string>com.bitecoach.app.price-scrape</string>
+    </array>
+
+    <!-- ── App Transport Security — enforce TLS 1.2+ (Phase M7.3) ─────────── -->
+    <key>NSAppTransportSecurity</key>
+    <dict>
+        <key>NSAllowsArbitraryLoads</key>
+        <false/>
+    </dict>
+
+    <!-- ── Launch screen ──────────────────────────────────────────────────── -->
+    <key>UILaunchScreen</key>
+    <dict/>
+</dict>
+</plist>

@@ -1,0 +1,329 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# BiteCoach — Codemagic CI/CD
+# ─────────────────────────────────────────────────────────────────────────────
+#
+# WORKFLOWS
+#   ios-simulator-test  — builds the iOS Simulator target and runs KMP unit
+#                         tests on every push/PR. No signing required. Free tier.
+#
+#   ios-testflight      — builds a signed iOS IPA and uploads to TestFlight.
+#                         Requires Apple credentials (see REQUIRED SECRETS below).
+#                         Triggered manually or on tags matching v*.*.*.
+#
+#   android-debug       — assembles a debug APK on every push/PR.
+#
+#   android-release     — assembles a signed release APK/AAB.
+#                         Triggered manually or on tags matching v*.*.*.
+#
+# REQUIRED SECRETS  (Codemagic UI → Teams → Environment variables)
+# ─────────────────────────────────────────────────────────────────
+#   GROQ_API_KEY              Your Groq API key (gsk_…)
+#
+#   GOOGLE_SERVICES_JSON      Base64-encoded app/google-services.json
+#                             $ base64 -w0 app/google-services.json
+#
+#   GOOGLE_SERVICE_INFO_PLIST Base64-encoded iosApp/iosApp/GoogleService-Info.plist
+#                             $ base64 -w0 GoogleService-Info.plist
+#
+#   APP_STORE_CONNECT_API_KEY_ID          From App Store Connect → Keys
+#   APP_STORE_CONNECT_ISSUER_ID           From App Store Connect → Keys
+#   APP_STORE_CONNECT_PRIVATE_KEY         The .p8 file contents (paste as-is)
+#
+#   CERTIFICATE_PRIVATE_KEY   iOS distribution certificate private key (PEM)
+#   CERTIFICATE_PASSWORD      Password for the certificate (empty string if none)
+#
+# Optional:
+#   KEYSTORE_BASE64           Base64-encoded Android release keystore
+#   KEYSTORE_PASSWORD         Android keystore password
+#   KEY_ALIAS                 Android key alias
+#   KEY_PASSWORD              Android key password
+# ─────────────────────────────────────────────────────────────────────────────
+
+definitions:
+  # Reusable environment shared by all workflows
+  base_env: &base_env
+    groups:
+      - bitecoach_secrets   # create this group in Codemagic UI and add all secrets above
+    vars:
+      BUNDLE_ID: com.bitecoach.app
+      XCODE_SCHEME: iosApp
+      XCODE_PROJECT: iosApp/iosApp.xcodeproj
+
+  # Gradle cache — dramatically speeds up builds after the first run
+  gradle_cache: &gradle_cache
+    cache:
+      cache_paths:
+        - $HOME/.gradle/caches
+        - $HOME/.gradle/wrapper
+        - $HOME/.konan           # Kotlin/Native toolchain cache (~2 GB, saves ~8 min)
+
+  # Shared scripts
+  scripts:
+    - &decode_google_services
+      name: Decode google-services.json
+      script: |
+        echo "$GOOGLE_SERVICES_JSON" | base64 --decode > app/google-services.json
+
+    - &decode_google_service_info
+      name: Decode GoogleService-Info.plist
+      script: |
+        mkdir -p iosApp/iosApp
+        echo "$GOOGLE_SERVICE_INFO_PLIST" | base64 --decode \
+          > iosApp/iosApp/GoogleService-Info.plist
+
+    - &build_xcframeworks
+      name: Build Kotlin/Native XCFrameworks
+      script: |
+        ./gradlew \
+          :shared:assembleXCFramework \
+          :composeApp:assembleXCFramework \
+          -Pkotlin.native.ignoreDisabledTargets=false \
+          --no-daemon
+      # Building XCFrameworks can take 15–25 min on first run (Kotlin/Native compile)
+      # Subsequent runs are fast due to Gradle + .konan caches.
+
+    - &add_xcframeworks_to_xcode
+      name: Link XCFrameworks into Xcode project
+      script: |
+        # Remove any stale framework references and re-add from the Gradle output.
+        # This script uses xcodeproj gem (pre-installed on Codemagic macOS images).
+        ruby - <<'EOF'
+        require 'xcodeproj'
+
+        project_path = ENV['XCODE_PROJECT']
+        project      = Xcodeproj::Project.open(project_path)
+        target       = project.targets.find { |t| t.name == ENV['XCODE_SCHEME'] }
+
+        frameworks = [
+          File.expand_path('shared/build/XCFrameworks/release/shared.xcframework'),
+          File.expand_path('composeApp/build/XCFrameworks/release/composeApp.xcframework'),
+        ]
+
+        # Remove existing BiteCoach framework refs to avoid duplicates
+        project.files.select { |f| f.path&.include?('.xcframework') }.each(&:remove_from_project)
+
+        frameworks_group = project.groups.find { |g| g.name == 'Frameworks' } ||
+                           project.new_group('Frameworks')
+
+        frameworks.each do |fw_path|
+          ref = frameworks_group.new_file(fw_path)
+          ref.last_known_file_type = 'wrapper.xcframework'
+          target.frameworks_build_phase.add_file_reference(ref)
+        end
+
+        project.save
+        EOF
+
+    - &unit_tests
+      name: Run KMP unit tests (JVM)
+      script: |
+        ./gradlew test --no-daemon
+
+workflows:
+
+  # ───────────────────────────────────────────────────────────────────────────
+  # 1. iOS — Simulator build + KMP unit tests (no signing, free tier friendly)
+  # ───────────────────────────────────────────────────────────────────────────
+  ios-simulator-test:
+    name: iOS Simulator Test
+    max_build_duration: 60
+    instance_type: mac_mini_m2   # Apple Silicon — fastest Kotlin/Native compile
+
+    environment:
+      <<: *base_env
+      xcode: latest
+      java: 21
+
+    <<: *gradle_cache
+
+    triggering:
+      events:
+        - push
+        - pull_request
+      branch_patterns:
+        - pattern: '*'
+          include: true
+
+    scripts:
+      - *decode_google_services
+      - *decode_google_service_info
+      - *unit_tests
+      - *build_xcframeworks
+      - *add_xcframeworks_to_xcode
+      - name: Build for iOS Simulator (no signing)
+        script: |
+          xcodebuild \
+            -project "$XCODE_PROJECT" \
+            -scheme   "$XCODE_SCHEME" \
+            -destination 'platform=iOS Simulator,name=iPhone 16 Pro,OS=latest' \
+            -configuration Debug \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            build \
+            | xcpretty
+
+    artifacts:
+      - $HOME/Library/Developer/Xcode/DerivedData/**/Build/Products/Debug-iphonesimulator/*.app
+
+  # ───────────────────────────────────────────────────────────────────────────
+  # 2. iOS — Signed IPA → TestFlight
+  # ───────────────────────────────────────────────────────────────────────────
+  ios-testflight:
+    name: iOS → TestFlight
+    max_build_duration: 90
+    instance_type: mac_mini_m2
+
+    environment:
+      <<: *base_env
+      xcode: latest
+      java: 21
+      # Automatic code signing via App Store Connect API key
+      # Codemagic fetches the provisioning profile automatically.
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: $BUNDLE_ID
+
+    <<: *gradle_cache
+
+    triggering:
+      events:
+        - tag
+      tag_patterns:
+        - pattern: 'v*.*.*'
+          include: true
+
+    scripts:
+      - *decode_google_services
+      - *decode_google_service_info
+      - *unit_tests
+      - name: Build Kotlin/Native XCFrameworks (release)
+        script: |
+          ./gradlew \
+            :shared:assembleReleaseXCFramework \
+            :composeApp:assembleReleaseXCFramework \
+            -Pkotlin.native.ignoreDisabledTargets=false \
+            --no-daemon
+      - *add_xcframeworks_to_xcode
+      - name: Increment build number to Codemagic build number
+        script: |
+          agvtool new-version -all $BUILD_NUMBER
+        working_directory: iosApp
+      - name: Build & archive IPA
+        script: |
+          xcodebuild \
+            -project "$XCODE_PROJECT" \
+            -scheme   "$XCODE_SCHEME" \
+            -destination 'generic/platform=iOS' \
+            -configuration Release \
+            -archivePath build/BiteCoach.xcarchive \
+            archive \
+            | xcpretty
+
+          xcodebuild \
+            -exportArchive \
+            -archivePath build/BiteCoach.xcarchive \
+            -exportOptionsPlist iosApp/ExportOptions.plist \
+            -exportPath build/ipa \
+            | xcpretty
+
+    artifacts:
+      - build/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+
+    publishing:
+      app_store_connect:
+        api_key:   $APP_STORE_CONNECT_API_KEY_ID
+        issuer_id: $APP_STORE_CONNECT_ISSUER_ID
+        key_file:  $APP_STORE_CONNECT_PRIVATE_KEY
+        submit_to_testflight: true
+        # Set to true once you are ready to release to external testers:
+        submit_to_app_store: false
+      email:
+        recipients:
+          - $CM_SUBMITTER_EMAIL   # automatically set to the git committer's email
+        notify:
+          success: true
+          failure: true
+
+  # ───────────────────────────────────────────────────────────────────────────
+  # 3. Android — Debug APK on every push
+  # ───────────────────────────────────────────────────────────────────────────
+  android-debug:
+    name: Android Debug
+    max_build_duration: 30
+    instance_type: linux_x2      # Linux runner — cheaper, no Mac needed for Android
+
+    environment:
+      <<: *base_env
+      java: 21
+
+    <<: *gradle_cache
+
+    triggering:
+      events:
+        - push
+        - pull_request
+      branch_patterns:
+        - pattern: '*'
+          include: true
+
+    scripts:
+      - *decode_google_services
+      - *unit_tests
+      - name: Assemble debug APK
+        script: |
+          ./gradlew :app:assembleDebug \
+            -PGROQ_API_KEY="$GROQ_API_KEY" \
+            --no-daemon
+
+    artifacts:
+      - app/build/outputs/apk/debug/*.apk
+
+  # ───────────────────────────────────────────────────────────────────────────
+  # 4. Android — Signed release AAB → Google Play (triggered by tag)
+  # ───────────────────────────────────────────────────────────────────────────
+  android-release:
+    name: Android Release → Google Play
+    max_build_duration: 45
+    instance_type: linux_x2
+
+    environment:
+      <<: *base_env
+      java: 21
+      android_signing:
+        - bitecoach_keystore     # keystore name in Codemagic UI
+
+    <<: *gradle_cache
+
+    triggering:
+      events:
+        - tag
+      tag_patterns:
+        - pattern: 'v*.*.*'
+          include: true
+
+    scripts:
+      - *decode_google_services
+      - *unit_tests
+      - name: Assemble release AAB
+        script: |
+          ./gradlew :app:bundleRelease \
+            -PGROQ_API_KEY="$GROQ_API_KEY" \
+            --no-daemon
+
+    artifacts:
+      - app/build/outputs/bundle/release/*.aab
+      - app/build/outputs/mapping/release/mapping.txt
+
+    publishing:
+      google_play:
+        credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
+        track: internal   # promote to alpha/beta/production in Play Console
+        submit_as_draft: true
+      email:
+        recipients:
+          - $CM_SUBMITTER_EMAIL
+        notify:
+          success: true
+          failure: true
