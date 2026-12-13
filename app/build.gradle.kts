@@ -33,6 +33,34 @@ android {
             "GROQ_API_KEY",
             "\"${project.findProperty("GROQ_API_KEY") ?: ""}\"",
         )
+
+        // Play Integrity cloud project number.
+        // Set PLAY_CLOUD_PROJECT_NUMBER=<number> in local.properties (never commit).
+        buildConfigField(
+            "long",
+            "PLAY_CLOUD_PROJECT_NUMBER",
+            "${project.findProperty("PLAY_CLOUD_PROJECT_NUMBER") ?: 0L}L",
+        )
+    }
+
+    signingConfigs {
+        // Release signing uses a keystore whose path and credentials are read from
+        // local.properties (gitignored). Never hardcode keystore credentials here.
+        // Required keys in local.properties:
+        //   RELEASE_STORE_FILE     = /path/to/release.jks
+        //   RELEASE_STORE_PASSWORD = <storePassword>
+        //   RELEASE_KEY_ALIAS      = <keyAlias>
+        //   RELEASE_KEY_PASSWORD   = <keyPassword>
+        create("release") {
+            val props = java.util.Properties().also { p ->
+                rootProject.file("local.properties").takeIf { it.exists() }
+                    ?.inputStream()?.use { p.load(it) }
+            }
+            storeFile     = props.getProperty("RELEASE_STORE_FILE")?.let { file(it) }
+            storePassword = props.getProperty("RELEASE_STORE_PASSWORD") ?: ""
+            keyAlias      = props.getProperty("RELEASE_KEY_ALIAS") ?: ""
+            keyPassword   = props.getProperty("RELEASE_KEY_PASSWORD") ?: ""
+        }
     }
 
     buildTypes {
@@ -44,6 +72,7 @@ android {
             isMinifyEnabled   = true
             isShrinkResources = true
             isDebuggable      = false
+            signingConfig     = signingConfigs.getByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -82,6 +111,9 @@ dependencies {
     implementation(project(":data"))
     implementation(project(":core:ui"))
     implementation(project(":core:common"))
+
+    // Play Integrity API — tamper, root, and loader detection (OWASP M7)
+    implementation("com.google.android.play:integrity:1.4.0")
 
     // AppCompat (required for Theme.AppCompat which Compose + enableEdgeToEdge needs)
     implementation(libs.appcompat)

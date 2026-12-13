@@ -58,9 +58,26 @@
 -keep class net.sqlcipher.** { *; }
 -dontwarn net.sqlcipher.**
 
-# ── Security: strip logging in release ───────────────────────────────────────
+# ── Security: strip ALL log levels in release ────────────────────────────────
+# d/v/i are debug noise; w/e can still leak stack traces and internal state.
 -assumenosideeffects class android.util.Log {
     public static *** d(...);
     public static *** v(...);
     public static *** i(...);
+    public static *** w(...);
+    public static *** e(...);
+    public static *** wtf(...);
 }
+
+# ── Play Integrity ────────────────────────────────────────────────────────────
+-keep class com.google.android.play.core.** { *; }
+-dontwarn com.google.android.play.core.**
+
+# ── Android Keystore / javax.crypto ─────────────────────────────────────────
+# Needed for SecureTokenStore HMAC-SHA256 path.
+-keep class javax.crypto.** { *; }
+-dontwarn javax.crypto.**
+
+# ── Prevent reflection-based extraction of BuildConfig secrets ───────────────
+# R8 inlines BuildConfig constants; keeping the class would re-expose them.
+-dontwarn com.bitecoach.**.BuildConfig

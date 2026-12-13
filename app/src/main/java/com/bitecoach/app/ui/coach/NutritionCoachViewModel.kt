@@ -2,6 +2,7 @@ package com.bitecoach.app.ui.coach
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.bitecoach.core.common.InputSanitizer
 import com.bitecoach.domain.repository.AuthRepository
 import com.bitecoach.domain.repository.ChatRepository
 import com.bitecoach.domain.usecase.AskNutritionCoachUseCase
@@ -88,10 +89,19 @@ class NutritionCoachViewModel @Inject constructor(
     // ── Input & send ──────────────────────────────────────────────────────────
 
     fun onInputChange(text: String) =
-        _uiState.update { it.copy(inputText = text, error = null) }
+        // Cap input length in the UI state so the text field never accumulates
+        // more than MAX_COACH_MESSAGE_LENGTH characters. This protects the Groq
+        // context window and prevents prompt injection via enormous inputs. (OWASP M4)
+        _uiState.update { it.copy(inputText = text.take(InputSanitizer.MAX_COACH_MESSAGE_LENGTH), error = null) }
 
     fun sendMessage() {
-        val question = _uiState.value.inputText.trim()
+        // Trim and strip HTML tags before sending to the LLM. The system prompt
+        // already instructs the model to ignore injection attempts, but we
+        // sanitize at the boundary too. (OWASP M4 — LLM prompt injection)
+        val question = InputSanitizer.sanitize(
+            _uiState.value.inputText,
+            InputSanitizer.MAX_COACH_MESSAGE_LENGTH,
+        )
         if (question.isBlank()) return
 
         val userId = authRepository.currentUserId() ?: run {

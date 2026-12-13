@@ -1,5 +1,6 @@
 package com.bitecoach.data.di
 
+import com.bitecoach.data.BuildConfig
 import com.bitecoach.data.network.AuthInterceptor
 import com.bitecoach.data.network.BiteCoachApiService
 import dagger.Module
@@ -62,7 +63,10 @@ object NetworkModule {
         .certificatePinner(certificatePinner)
         .addInterceptor(authInterceptor)
         .addInterceptor(HttpLoggingInterceptor().apply {
-            level = HttpLoggingInterceptor.Level.BASIC
+            // NONE in release — BASIC logs URLs only, never headers or bodies which
+            // would expose the Authorization token and user PII. (OWASP M9 / M6)
+            level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BASIC
+                    else                   HttpLoggingInterceptor.Level.NONE
         })
         .build()
 

@@ -1,5 +1,6 @@
 package com.bitecoach.data.di
 
+import com.bitecoach.data.BuildConfig
 import com.bitecoach.data.network.GroqApiService
 import com.bitecoach.data.network.GroqInterceptor
 import dagger.Module
@@ -88,7 +89,10 @@ object GroqModule {
         .certificatePinner(certificatePinner)
         .addInterceptor(groqInterceptor)
         .addInterceptor(HttpLoggingInterceptor().apply {
-            level = HttpLoggingInterceptor.Level.BASIC
+            // NONE in release — prevents the Groq API key (Authorization header)
+            // and user chat content from appearing in device logs. (OWASP M6 / M9)
+            level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BASIC
+                    else                   HttpLoggingInterceptor.Level.NONE
         })
         // Groq LLM responses can be slow for long prompts; keep timeouts generous
         // but bounded so a stalled request doesn't block the coroutine forever.

@@ -43,7 +43,7 @@
     <!-- ── Firebase Cloud Functions ─────────────────────────────────────────── -->
     <domain-config cleartextTrafficPermitted="false">
         <domain includeSubdomains="true">cloudfunctions.net</domain>
-        <pin-set expiration="2025-12-31">
+        <pin-set expiration="2027-12-31">
             <!-- GTS Root R1 (very stable Google root) -->
             <pin digest="SHA-256">hxqRlPTu1bMS/0DITB1SSu0vd4u/8l8TjPgfaAp63Xs=</pin>
             <!-- GTS CA 1C3 intermediate -->

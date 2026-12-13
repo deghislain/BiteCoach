@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.core.content.FileProvider
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.bitecoach.core.common.InputSanitizer
 import com.bitecoach.data.ocr.NutritionLabelOcrProcessor
 import com.bitecoach.domain.model.ListItem
 import com.bitecoach.domain.model.NutritionFacts
@@ -70,11 +71,20 @@ class AddProductViewModel @Inject constructor(
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    fun onNameChange(v: String) = _uiState.update { it.copy(name = v, showCameraPrompt = false) }
-    fun onDescriptionChange(v: String) = _uiState.update { it.copy(description = v) }
-    fun onPriceChange(v: String)       = _uiState.update { it.copy(price = v) }
-    fun onStoreChange(v: String)       = _uiState.update { it.copy(storeName = v) }
-    fun onQuantityChange(v: String)    = _uiState.update { it.copy(quantity = v) }
+    fun onNameChange(v: String) = _uiState.update {
+        // Sanitize and cap length on every keystroke — prevents stored XSS /
+        // SQL metacharacter injection if the product name is later embedded in
+        // a Groq prompt or displayed as markup. (OWASP M4)
+        it.copy(name = InputSanitizer.sanitize(v, InputSanitizer.MAX_NAME_LENGTH), showCameraPrompt = false)
+    }
+    fun onDescriptionChange(v: String) = _uiState.update {
+        it.copy(description = InputSanitizer.sanitize(v, InputSanitizer.MAX_DESCRIPTION_LENGTH))
+    }
+    fun onPriceChange(v: String)    = _uiState.update { it.copy(price = v.take(20)) }
+    fun onStoreChange(v: String)    = _uiState.update {
+        it.copy(storeName = InputSanitizer.sanitize(v, InputSanitizer.MAX_STORE_NAME_LENGTH))
+    }
+    fun onQuantityChange(v: String) = _uiState.update { it.copy(quantity = v.take(50)) }
 
     /**
      * Called when the product name field loses focus (or the user taps away).

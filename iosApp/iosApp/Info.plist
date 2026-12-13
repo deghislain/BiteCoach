@@ -58,6 +58,10 @@
     <key>NSPhotoLibraryUsageDescription</key>
     <string>BiteCoach can read a photo of a nutrition label from your photo library.</string>
 
+    <!-- Required for Face ID prompt shown by LocalAuthentication / future biometric gate -->
+    <key>NSFaceIDUsageDescription</key>
+    <string>BiteCoach uses Face ID to verify your identity before accessing your health data.</string>
+
     <!-- ── Background modes (Phase M6.1) ──────────────────────────────────── -->
     <key>UIBackgroundModes</key>
     <array>
@@ -71,11 +75,48 @@
         <string>com.bitecoach.app.price-scrape</string>
     </array>
 
-    <!-- ── App Transport Security — enforce TLS 1.2+ (Phase M7.3) ─────────── -->
+    <!-- ── App Transport Security — enforce TLS 1.2+ and domain pinning ─────── -->
+    <!--
+        NSAllowsArbitraryLoads is false (default is false anyway, but explicit).
+        Domain-specific exceptions are used to document the exact hosts the app
+        communicates with; NSRequiresCertificateTransparency adds an extra layer
+        for domains where Apple's CT log policy applies. (OWASP M5)
+    -->
     <key>NSAppTransportSecurity</key>
     <dict>
         <key>NSAllowsArbitraryLoads</key>
         <false/>
+        <key>NSExceptionDomains</key>
+        <dict>
+            <!-- Groq AI API -->
+            <key>api.groq.com</key>
+            <dict>
+                <key>NSExceptionMinimumTLSVersion</key>
+                <string>TLSv1.2</string>
+                <key>NSRequiresCertificateTransparency</key>
+                <true/>
+            </dict>
+            <!-- Firebase Cloud Functions -->
+            <key>cloudfunctions.net</key>
+            <dict>
+                <key>NSIncludesSubdomains</key>
+                <true/>
+                <key>NSExceptionMinimumTLSVersion</key>
+                <string>TLSv1.2</string>
+                <key>NSRequiresCertificateTransparency</key>
+                <true/>
+            </dict>
+            <!-- Firebase Auth & Realtime services -->
+            <key>firebase.com</key>
+            <dict>
+                <key>NSIncludesSubdomains</key>
+                <true/>
+                <key>NSExceptionMinimumTLSVersion</key>
+                <string>TLSv1.2</string>
+                <key>NSRequiresCertificateTransparency</key>
+                <true/>
+            </dict>
+        </dict>
     </dict>
 
     <!-- ── Launch screen ──────────────────────────────────────────────────── -->

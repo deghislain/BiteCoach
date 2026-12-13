@@ -88,7 +88,10 @@ fun SettingsScreen(
             }
 
             item {
-                AddStoreUrlRow(onAdd = { name, url -> viewModel.addStore(name, url) })
+                AddStoreUrlRow(
+                    onAdd     = { name, url -> viewModel.addStore(name, url) },
+                    addError  = uiState.addStoreError,
+                )
             }
         }
     }
@@ -123,10 +126,12 @@ private fun StoreUrlRow(store: StoreUrl, onDelete: () -> Unit) {
 // ── Add store URL form ────────────────────────────────────────────────────────
 
 @Composable
-private fun AddStoreUrlRow(onAdd: (name: String, url: String) -> Unit) {
+private fun AddStoreUrlRow(
+    onAdd: (name: String, url: String) -> Unit,
+    addError: String?,
+) {
     var storeName by remember { mutableStateOf("") }
     var storeUrl  by remember { mutableStateOf("") }
-    var urlError  by remember { mutableStateOf(false) }
 
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
@@ -143,27 +148,32 @@ private fun AddStoreUrlRow(onAdd: (name: String, url: String) -> Unit) {
             )
             OutlinedTextField(
                 value         = storeUrl,
-                onValueChange = {
-                    storeUrl = it
-                    urlError = false
-                },
+                onValueChange = { storeUrl = it },
                 label         = { Text("Store URL (https://…)") },
                 singleLine    = true,
-                isError       = urlError,
-                supportingText = if (urlError) {
-                    { Text("Must start with https://") }
+                // Show error state when the ViewModel rejects the URL
+                isError        = addError != null && addError.contains("URL"),
+                supportingText = if (addError != null && addError.contains("URL")) {
+                    { Text(addError) }
                 } else null,
                 modifier      = Modifier.fillMaxWidth(),
             )
+            // Show non-URL errors (e.g. blank name) below the button
+            if (addError != null && !addError.contains("URL")) {
+                Text(
+                    text  = addError,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.labelSmall,
+                )
+            }
             Button(
                 onClick  = {
-                    if (!storeUrl.startsWith("https://")) {
-                        urlError = true
-                        return@Button
-                    }
                     onAdd(storeName, storeUrl)
-                    storeName = ""
-                    storeUrl  = ""
+                    // Only clear the fields on success (ViewModel clears error on success)
+                    if (addError == null) {
+                        storeName = ""
+                        storeUrl  = ""
+                    }
                 },
                 modifier = Modifier.fillMaxWidth(),
                 enabled  = storeName.isNotBlank() && storeUrl.isNotBlank(),
