@@ -5,7 +5,6 @@ import com.bitecoach.data.local.entity.GroceryListEntity
 import com.bitecoach.data.local.entity.ListItemEntity
 import com.bitecoach.data.local.entity.PriceDealEntity
 import com.bitecoach.data.local.entity.ProductEntity
-import com.bitecoach.data.local.entity.StoreUrlEntity
 import com.bitecoach.data.local.entity.UserEntity
 import com.bitecoach.domain.model.DietGoal
 import com.bitecoach.domain.model.FamilyMember
@@ -14,7 +13,6 @@ import com.bitecoach.domain.model.ListItem
 import com.bitecoach.domain.model.NutritionFacts
 import com.bitecoach.domain.model.PriceDeal
 import com.bitecoach.domain.model.Product
-import com.bitecoach.domain.model.StoreUrl
 import com.bitecoach.domain.model.User
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.encodeToString
@@ -32,16 +30,20 @@ fun UserEntity.toDomain(members: List<FamilyMemberEntity>) = User(
     illnesses     = illnesses.split(",").filter { it.isNotBlank() },
     dietGoal      = DietGoal.valueOf(dietGoal),
     familyMembers = members.map { it.toDomain() },
+    postalCode    = postalCode,
+    locale        = locale,
 )
 
 fun User.toEntity() = UserEntity(
-    userId    = id,
-    email     = email,
-    name      = name,
-    age       = age,
-    weightKg  = weightKg,
-    illnesses = illnesses.joinToString(","),
-    dietGoal  = dietGoal.name,
+    userId     = id,
+    email      = email,
+    name       = name,
+    age        = age,
+    weightKg   = weightKg,
+    illnesses  = illnesses.joinToString(","),
+    dietGoal   = dietGoal.name,
+    postalCode = postalCode,
+    locale     = locale,
 )
 
 // ── FamilyMember ──────────────────────────────────────────────────────────────
@@ -83,6 +85,3 @@ fun GroceryList.toEntity()       = GroceryListEntity(id, userId, name, createdDa
 fun PriceDealEntity.toDomain() = PriceDeal(dealId, userId, productName, storeName, originalPrice, dealPrice, scrapedAt)
 fun PriceDeal.toEntity()       = PriceDealEntity(id, userId, productName, storeName, originalPrice, dealPrice, scrapedAt)
 
-// ── StoreUrl ──────────────────────────────────────────────────────────────────
-fun StoreUrlEntity.toDomain() = StoreUrl(storeUrlId, userId, storeName, storeUrl, createdAt)
-fun StoreUrl.toEntity()       = StoreUrlEntity(id, userId, storeName, storeUrl, createdAt)

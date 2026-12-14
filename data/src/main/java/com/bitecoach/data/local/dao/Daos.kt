@@ -13,7 +13,6 @@ import com.bitecoach.data.local.entity.GroceryListEntity
 import com.bitecoach.data.local.entity.ListItemEntity
 import com.bitecoach.data.local.entity.PriceDealEntity
 import com.bitecoach.data.local.entity.ProductEntity
-import com.bitecoach.data.local.entity.StoreUrlEntity
 import com.bitecoach.data.local.entity.UserEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -171,21 +170,6 @@ interface PriceDealDao {
     /** Delete deals older than [beforeEpoch] to prevent unbounded growth. */
     @Query("DELETE FROM price_deals WHERE userId = :userId AND scrapedAt < :beforeEpoch")
     suspend fun purgeOlderThan(userId: String, beforeEpoch: Long)
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// StoreUrlDao  — CRUD for user-managed store URLs (Phase 5.9)
-// ─────────────────────────────────────────────────────────────────────────────
-@Dao
-interface StoreUrlDao {
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insert(storeUrl: StoreUrlEntity): Long
-
-    @Query("SELECT * FROM store_urls WHERE userId = :userId ORDER BY storeName ASC")
-    fun observeForUser(userId: String): Flow<List<StoreUrlEntity>>
-
-    @Query("DELETE FROM store_urls WHERE storeUrlId = :id")
-    suspend fun deleteById(id: Long)
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

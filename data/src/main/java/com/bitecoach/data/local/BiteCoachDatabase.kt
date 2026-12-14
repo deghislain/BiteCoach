@@ -10,7 +10,6 @@ import com.bitecoach.data.local.dao.GroceryListDao
 import com.bitecoach.data.local.dao.ListItemDao
 import com.bitecoach.data.local.dao.PriceDealDao
 import com.bitecoach.data.local.dao.ProductDao
-import com.bitecoach.data.local.dao.StoreUrlDao
 import com.bitecoach.data.local.dao.UserDao
 import com.bitecoach.data.local.entity.ChatMessageEntity
 import com.bitecoach.data.local.entity.FamilyMemberEntity
@@ -19,7 +18,6 @@ import com.bitecoach.data.local.entity.ListItemEntity
 import com.bitecoach.data.local.entity.PriceDealEntity
 import com.bitecoach.data.local.entity.ProductEntity
 import com.bitecoach.data.local.entity.ProductFtsEntity
-import com.bitecoach.data.local.entity.StoreUrlEntity
 import com.bitecoach.data.local.entity.UserEntity
 
 @Database(
@@ -31,10 +29,9 @@ import com.bitecoach.data.local.entity.UserEntity
         GroceryListEntity::class,
         ListItemEntity::class,
         PriceDealEntity::class,
-        StoreUrlEntity::class,
         ChatMessageEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 abstract class BiteCoachDatabase : RoomDatabase() {
@@ -44,7 +41,6 @@ abstract class BiteCoachDatabase : RoomDatabase() {
     abstract fun groceryListDao(): GroceryListDao
     abstract fun listItemDao(): ListItemDao
     abstract fun priceDealDao(): PriceDealDao
-    abstract fun storeUrlDao(): StoreUrlDao
     abstract fun chatMessageDao(): ChatMessageDao
 
     companion object {
@@ -90,6 +86,25 @@ abstract class BiteCoachDatabase : RoomDatabase() {
                 """.trimIndent())
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_chat_messages_userId`    ON `chat_messages` (`userId`)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_chat_messages_timestamp` ON `chat_messages` (`timestamp`)")
+            }
+        }
+
+        /**
+         * Migrates from v3 → v4 (Flipp flyer integration):
+         *  - Drops `store_urls` table (replaced by per-user postal code + locale).
+         *  - Adds `postalCode` column to `users` (default '' — user fills in Settings).
+         *  - Adds `locale` column to `users`     (default 'en-CA' — Canada English).
+         *
+         * The locale value drives the Flipp API `locale` parameter and is intentionally
+         * designed to be extensible: future values include "en-US", "en-GB", "fr-FR",
+         * "de-DE", "nl-NL", etc.  No code change is needed to support a new locale —
+         * only the allowed-values list in the UI needs updating.
+         */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DROP TABLE IF EXISTS `store_urls`")
+                db.execSQL("ALTER TABLE `users` ADD COLUMN `postalCode` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE `users` ADD COLUMN `locale`     TEXT NOT NULL DEFAULT 'en-CA'")
             }
         }
     }

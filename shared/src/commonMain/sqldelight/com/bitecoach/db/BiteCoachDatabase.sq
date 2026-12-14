@@ -1,10 +1,11 @@
 -- BiteCoach SQLDelight schema
 -- File: shared/src/commonMain/sqldelight/com/bitecoach/db/BiteCoachDatabase.sq
 --
--- This schema is equivalent to the Room v3 schema defined in
+-- This schema is equivalent to the Room v4 schema defined in
 -- data/src/main/java/com/bitecoach/data/local/BiteCoachDatabase.kt
 -- (entities: User, FamilyMember, Product, GroceryList, ListItem,
---  PriceDeal, StoreUrl, ChatMessage, ProductFts).
+--  PriceDeal, ChatMessage, ProductFts).
+-- Note: StoreUrl table removed in v4; replaced by postal_code + locale on users.
 --
 -- SQLDelight generates type-safe Kotlin query classes from this file for both
 -- Android (JVM) and iOS (Kotlin/Native).  No runtime annotations required.
@@ -13,17 +14,24 @@
 -- users
 -- ─────────────────────────────────────────────────────────────────────────────
 CREATE TABLE users (
-    user_id    TEXT    PRIMARY KEY NOT NULL,
-    email      TEXT    NOT NULL,
-    name       TEXT    NOT NULL,
-    age        INTEGER NOT NULL,
-    weight_kg  REAL    NOT NULL,
-    illnesses  TEXT    NOT NULL DEFAULT '',
-    diet_goal  TEXT    NOT NULL DEFAULT 'EAT_HEALTHIER'
+    user_id     TEXT    PRIMARY KEY NOT NULL,
+    email       TEXT    NOT NULL,
+    name        TEXT    NOT NULL,
+    age         INTEGER NOT NULL,
+    weight_kg   REAL    NOT NULL,
+    illnesses   TEXT    NOT NULL DEFAULT '',
+    diet_goal   TEXT    NOT NULL DEFAULT 'EAT_HEALTHIER',
+    -- Postal / ZIP code for Flipp flyer API location queries.
+    -- Format: "H3B 1A1" (CA), "10001" (US), "75001" (FR), etc.
+    postal_code TEXT    NOT NULL DEFAULT '',
+    -- BCP-47 locale tag passed to the Flipp API locale parameter.
+    -- e.g. "en-CA", "fr-CA", "en-US", "en-GB", "fr-FR", "de-DE", "nl-NL".
+    -- Default "en-CA" keeps existing rows valid after the v3->v4 migration.
+    locale      TEXT    NOT NULL DEFAULT 'en-CA'
 );
 
 upsertUser:
-INSERT OR REPLACE INTO users VALUES (?, ?, ?, ?, ?, ?, ?);
+INSERT OR REPLACE INTO users VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 selectUser:
 SELECT * FROM users WHERE user_id = ?;
@@ -190,28 +198,6 @@ SELECT * FROM price_deals WHERE user_id = ? AND product_name = ? ORDER BY deal_p
 
 purgeOlderThan:
 DELETE FROM price_deals WHERE user_id = ? AND scraped_at < ?;
-
--- ─────────────────────────────────────────────────────────────────────────────
--- store_urls
--- ─────────────────────────────────────────────────────────────────────────────
-CREATE TABLE store_urls (
-    store_url_id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id      TEXT    NOT NULL,
-    store_name   TEXT    NOT NULL,
-    store_url    TEXT    NOT NULL,
-    created_at   INTEGER NOT NULL
-);
-
-CREATE INDEX idx_store_urls_user_id ON store_urls(user_id);
-
-insertStoreUrl:
-INSERT INTO store_urls (user_id, store_name, store_url, created_at) VALUES (?, ?, ?, ?);
-
-deleteStoreUrl:
-DELETE FROM store_urls WHERE store_url_id = ?;
-
-selectStoreUrls:
-SELECT * FROM store_urls WHERE user_id = ? ORDER BY created_at ASC;
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- chat_messages

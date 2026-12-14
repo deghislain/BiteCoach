@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -6,6 +8,13 @@ plugins {
     alias(libs.plugins.google.services)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.compose.compiler)
+}
+
+// Load local.properties once at script scope — avoids Kotlin DSL receiver-shadowing
+// issues with java.util.Properties() inside android {} / signingConfigs {} lambdas.
+val localProps = Properties().also { props ->
+    rootProject.file("local.properties").takeIf { it.exists() }
+        ?.inputStream()?.use { props.load(it) }
 }
 
 android {
@@ -52,14 +61,10 @@ android {
         //   RELEASE_KEY_ALIAS      = <keyAlias>
         //   RELEASE_KEY_PASSWORD   = <keyPassword>
         create("release") {
-            val props = java.util.Properties().also { p ->
-                rootProject.file("local.properties").takeIf { it.exists() }
-                    ?.inputStream()?.use { p.load(it) }
-            }
-            storeFile     = props.getProperty("RELEASE_STORE_FILE")?.let { file(it) }
-            storePassword = props.getProperty("RELEASE_STORE_PASSWORD") ?: ""
-            keyAlias      = props.getProperty("RELEASE_KEY_ALIAS") ?: ""
-            keyPassword   = props.getProperty("RELEASE_KEY_PASSWORD") ?: ""
+            storeFile     = localProps.getProperty("RELEASE_STORE_FILE")?.let { file(it) }
+            storePassword = localProps.getProperty("RELEASE_STORE_PASSWORD") ?: ""
+            keyAlias      = localProps.getProperty("RELEASE_KEY_ALIAS") ?: ""
+            keyPassword   = localProps.getProperty("RELEASE_KEY_PASSWORD") ?: ""
         }
     }
 

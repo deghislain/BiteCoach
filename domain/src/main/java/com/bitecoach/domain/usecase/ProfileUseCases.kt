@@ -6,6 +6,7 @@ import com.bitecoach.domain.model.User
 import com.bitecoach.domain.repository.AuthRepository
 import com.bitecoach.domain.repository.UserRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flowOf
 import javax.inject.Inject
 
@@ -51,6 +52,10 @@ class SaveProfileUseCase @Inject constructor(
             .map { it.trim() }
             .filter { it.isNotBlank() }
 
+        // Preserve any previously saved postalCode/locale — profile save must not
+        // overwrite location settings the user configured in the Settings screen.
+        val existing = userRepository.getUser(userId).firstOrNull()
+
         userRepository.saveUser(
             User(
                 id            = userId,
@@ -62,6 +67,8 @@ class SaveProfileUseCase @Inject constructor(
                 dietGoal      = dietGoal,
                 // ensure every member carries the correct userId (new rows have empty string)
                 familyMembers = familyMembers.map { it.copy(userId = userId) },
+                postalCode    = existing?.postalCode ?: "",
+                locale        = existing?.locale     ?: "en-CA",
             )
         )
     }

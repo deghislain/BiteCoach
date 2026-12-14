@@ -1,7 +1,5 @@
 package com.bitecoach.data.local.entity
 
-import androidx.room.ColumnInfo
-import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.Fts4
 import androidx.room.ForeignKey
@@ -21,6 +19,17 @@ data class UserEntity(
     val weightUnit: String    = "kg",
     val illnesses: String     = "",       // comma-separated
     val dietGoal: String      = "EAT_HEALTHIER",
+    /**
+     * Postal / ZIP code for the Flipp flyer API.
+     * Format: "H3B 1A1" (CA), "10001" (US), "75001" (FR), etc.
+     */
+    val postalCode: String    = "",
+    /**
+     * BCP-47 locale for the Flipp API `locale` parameter.
+     * e.g. "en-CA", "fr-CA", "en-US", "en-GB", "fr-FR".
+     * Defaults to "en-CA" so existing rows remain valid after migration.
+     */
+    val locale: String        = "en-CA",
 )
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -105,23 +114,6 @@ data class ListItemEntity(
 @Fts4(contentEntity = ProductEntity::class)
 data class ProductFtsEntity(
     val name: String,
-)
-
-// ─────────────────────────────────────────────────────────────────────────────
-// StoreUrlEntity  — user-managed list of store websites to scrape
-// ─────────────────────────────────────────────────────────────────────────────
-@Entity(
-    tableName = "store_urls",
-    indices   = [Index("userId")],
-)
-data class StoreUrlEntity(
-    @PrimaryKey(autoGenerate = true) val storeUrlId: Long = 0,
-    val userId: String,
-    /** Display name, e.g. "Lidl Ireland" */
-    val storeName: String,
-    /** Full HTTPS URL the Cloud Function scraper should target */
-    val storeUrl: String,
-    val createdAt: Long = System.currentTimeMillis(),
 )
 
 // ─────────────────────────────────────────────────────────────────────────────

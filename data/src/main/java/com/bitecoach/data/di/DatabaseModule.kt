@@ -31,6 +31,7 @@ object DatabaseModule {
             .addMigrations(
                 BiteCoachDatabase.MIGRATION_1_2,
                 BiteCoachDatabase.MIGRATION_2_3,
+                BiteCoachDatabase.MIGRATION_3_4,
             )
             .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
 
@@ -58,6 +59,5 @@ object DatabaseModule {
     @Provides fun provideGroceryListDao(db: BiteCoachDatabase)  = db.groceryListDao()
     @Provides fun provideListItemDao(db: BiteCoachDatabase)     = db.listItemDao()
     @Provides fun providePriceDealDao(db: BiteCoachDatabase)    = db.priceDealDao()
-    @Provides fun provideStoreUrlDao(db: BiteCoachDatabase)     = db.storeUrlDao()
     @Provides fun provideChatMessageDao(db: BiteCoachDatabase)  = db.chatMessageDao()
 }

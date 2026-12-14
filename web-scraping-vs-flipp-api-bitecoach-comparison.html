@@ -1,0 +1,286 @@
+
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Web Scraping vs Flipp API</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "Segoe UI", system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #1f2328;
+    background: #ffffff;
+    padding: 32px 24px;
+  }
+  .wrapper { max-width: 760px; margin: 0 auto; }
+
+  h1 { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+  .subtitle { color: #57606a; font-size: 13px; margin-bottom: 28px; }
+
+  h2 { font-size: 14px; font-weight: 700; margin: 28px 0 10px; text-transform: uppercase;
+       letter-spacing: 0.05em; color: #57606a; border-bottom: 1px solid #e5e7eb;
+       padding-bottom: 4px; }
+
+  /* ── Context boxes ── */
+  .context-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
+  .ctx-box { background: #f7f8fa; border: 1px solid #e5e7eb; border-radius: 6px; padding: 14px 16px; }
+  .ctx-box .label { font-size: 11px; font-weight: 700; text-transform: uppercase;
+                    letter-spacing: 0.06em; color: #57606a; margin-bottom: 6px; }
+  .ctx-box .value { font-size: 13px; color: #1f2328; }
+
+  /* ── Score cards ── */
+  .score-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
+  .score-card { border: 1px solid #e5e7eb; border-radius: 6px; overflow: hidden; }
+  .score-header { padding: 10px 16px; font-weight: 700; font-size: 13px; }
+  .score-header.scrape  { background: #fff8e1; color: #7c5cd8; border-bottom: 1px solid #e5e7eb; }
+  .score-header.flipp   { background: #e8f4fd; color: #3b82d4; border-bottom: 1px solid #e5e7eb; }
+  .score-body { padding: 14px 16px; }
+  .score-num { font-size: 36px; font-weight: 800; line-height: 1; margin-bottom: 4px; }
+  .score-num.scrape { color: #7c5cd8; }
+  .score-num.flipp  { color: #3b82d4; }
+  .score-desc { font-size: 12px; color: #57606a; }
+
+  /* ── Comparison table ── */
+  table { width: 100%; border-collapse: collapse; margin-bottom: 24px; font-size: 13px; }
+  thead th { background: #f7f8fa; font-weight: 700; text-align: left;
+             padding: 8px 12px; border: 1px solid #e5e7eb; }
+  tbody td { padding: 8px 12px; border: 1px solid #e5e7eb; vertical-align: top; }
+  tbody tr:nth-child(even) td { background: #fafafa; }
+  .col-dim { font-weight: 600; color: #1f2328; white-space: nowrap; }
+  .col-scrape { color: #7c5cd8; }
+  .col-flipp  { color: #3b82d4; }
+
+  /* ── Pill ratings ── */
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 10px;
+          font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .pill-green  { background: #dcfce7; color: #166534; }
+  .pill-yellow { background: #fef9c3; color: #854d0e; }
+  .pill-red    { background: #fee2e2; color: #991b1b; }
+  .pill-blue   { background: #dbeafe; color: #1e40af; }
+
+  /* ── Architecture diff ── */
+  .arch-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
+  .arch-box { border: 1px solid #e5e7eb; border-radius: 6px; overflow: hidden; font-size: 12px; }
+  .arch-box .arch-title { padding: 8px 14px; font-weight: 700; font-size: 12px; border-bottom: 1px solid #e5e7eb; }
+  .arch-box .arch-title.scrape { background: #faf5ff; color: #7c5cd8; }
+  .arch-box .arch-title.flipp  { background: #eff6ff; color: #3b82d4; }
+  .arch-box ul { padding: 10px 14px 10px 24px; }
+  .arch-box li { margin-bottom: 5px; color: #1f2328; }
+  .arch-box li span { color: #57606a; }
+
+  /* ── Impact section ── */
+  .impact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
+  .impact-box { border: 1px solid #e5e7eb; border-radius: 6px; padding: 14px 16px; background: #f7f8fa; }
+  .impact-box .i-title { font-weight: 700; font-size: 12px; margin-bottom: 8px; }
+  .impact-box ul { padding-left: 18px; font-size: 12px; color: #1f2328; }
+  .impact-box li { margin-bottom: 4px; }
+
+  /* ── Recommendation ── */
+  .rec { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px;
+         padding: 16px 18px; margin-bottom: 28px; }
+  .rec strong { color: #166534; }
+  .rec p { font-size: 13px; color: #1f2328; margin-top: 6px; }
+
+  /* ── Footer ── */
+  footer { margin-top: 32px; padding-top: 16px; border-top: 1px solid #e5e7eb;
+           text-align: center; font-size: 12px; color: #57606a; }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <h1>Web Scraping vs Flipp Unofficial JSON</h1>
+  <p class="subtitle">Price discovery strategy comparison for BiteCoach — Canadian market</p>
+
+  
+  <h2>Current Architecture</h2>
+  <div class="context-row">
+    <div class="ctx-box">
+      <div class="label">How it works today</div>
+      <div class="value">The user manually adds store URLs in Settings. A weekly <code>PriceScrapeWorker</code> (WorkManager) calls a Firebase Cloud Function <code>getDeals</code>, which scrapes each URL and returns structured <code>PriceDealDto</code> objects. The Cloud Function is not yet deployed.</div>
+    </div>
+    <div class="ctx-box">
+      <div class="label">What changes</div>
+      <div class="value">With Flipp: the user no longer enters URLs — they enter a postal code instead. The Cloud Function calls Flipp's JSON endpoint and returns deals. The <code>PriceScrapeWorker → BiteCoachApiService → getDeals</code> pipeline stays entirely unchanged on the client side.</div>
+    </div>
+  </div>
+
+  
+  <h2>Overall Assessment</h2>
+  <div class="score-row">
+    <div class="score-card">
+      <div class="score-header scrape">🕷 Website Scraping</div>
+      <div class="score-body">
+        <div class="score-num scrape">4.5 / 10</div>
+        <div class="score-desc">High maintenance cost, fragile, legally risky, requires a backend for every store. Good fit for a prototype or MVP with one or two stores.</div>
+      </div>
+    </div>
+    <div class="score-card">
+      <div class="score-header flipp">📋 Flipp Unofficial JSON</div>
+      <div class="score-body">
+        <div class="score-num flipp">7.5 / 10</div>
+        <div class="score-desc">Near-zero maintenance, Canada-wide coverage from day one, structured data. ToS grey area is the only real risk. Best practical choice right now.</div>
+      </div>
+    </div>
+  </div>
+
+  
+  <h2>Dimension-by-Dimension Comparison</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:20%">Dimension</th>
+        <th style="width:40%">🕷 Website Scraping</th>
+        <th style="width:40%">📋 Flipp Unofficial JSON</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="col-dim">Canadian coverage</td>
+        <td class="col-scrape">Only stores the user manually adds URLs for. Each new chain requires a custom parser written and maintained by you. <span class="pill pill-yellow">Partial</span></td>
+        <td class="col-flipp">Loblaws, No Frills, Superstore, Metro, IGA, Sobeys, FreshCo, Food Basics, Maxi, Giant Tiger, Walmart, Costco — all from one endpoint, by postal code. <span class="pill pill-green">Near-complete</span></td>
+      </tr>
+      <tr>
+        <td class="col-dim">Implementation effort</td>
+        <td class="col-scrape">High. Each store needs a bespoke Node.js/Python scraper on the Cloud Function side. Loblaws alone requires handling React SSR, cookie consent gates, and rotating user agents. <span class="pill pill-red">High</span></td>
+        <td class="col-flipp">One Cloud Function, one HTTP call, one JSON parser. The Flipp flyer JSON format is consistent across all retailers. <span class="pill pill-green">Low</span></td>
+      </tr>
+      <tr>
+        <td class="col-dim">Ongoing maintenance</td>
+        <td class="col-scrape">Every store redesign breaks your scraper. Expect 1–3 hours of breakage fixes per store per quarter. 10 stores = significant ongoing tax. <span class="pill pill-red">High</span></td>
+        <td class="col-flipp">Flipp maintains the data feed. You only break if Flipp changes their internal API shape, which happens rarely and is documented by the community. <span class="pill pill-green">Low</span></td>
+      </tr>
+      <tr>
+        <td class="col-dim">Data quality</td>
+        <td class="col-scrape">Variable. OCR-like parsing from DOM: product names are messy, prices may include units or promotional text. Requires normalization. <span class="pill pill-yellow">Medium</span></td>
+        <td class="col-flipp">Structured JSON: product name, regular price, sale price, % savings, unit, category, valid dates, store name, thumbnail URL — all clean fields. <span class="pill pill-green">High</span></td>
+      </tr>
+      <tr>
+        <td class="col-dim">Legal / ToS risk</td>
+        <td class="col-scrape">Every store's ToS prohibits automated scraping. Loblaws and Metro actively block scrapers. Commercial use amplifies the risk significantly. <span class="pill pill-red">High</span></td>
+        <td class="col-flipp">Flipp's ToS covers their app UI, not their internal JSON. Used by dozens of third-party apps and browser extensions. No reported enforcement against apps. <span class="pill pill-yellow">Low–Medium</span></td>
+      </tr>
+      <tr>
+        <td class="col-dim">Reliability</td>
+        <td class="col-scrape">Bot detection (Cloudflare, rate limiting, IP bans) will block your Cloud Function IP range within days on most major chains. Requires proxy rotation or Puppeteer. <span class="pill pill-red">Low</span></td>
+        <td class="col-flipp">Flipp serves millions of requests per day. The endpoint is stable and fast. No bot detection aimed at server-side callers. <span class="pill pill-green">High</span></td>
+      </tr>
+      <tr>
+        <td class="col-dim">User experience</td>
+        <td class="col-scrape">User must manually add store URLs (already implemented in Settings). Ties the app's value to the user's setup effort. <span class="pill pill-yellow">Medium</span></td>
+        <td class="col-flipp">User enters their postal code once (e.g. <code>H3B 1A1</code>). All nearby flyers appear automatically. No URL management needed. <span class="pill pill-green">Better UX</span></td>
+      </tr>
+      <tr>
+        <td class="col-dim">Freshness</td>
+        <td class="col-scrape">As fresh as your scrape schedule (weekly by default). Can be made real-time but costs more Cloud Function invocations. <span class="pill pill-yellow">Weekly</span></td>
+        <td class="col-flipp">Flipp updates flyer data weekly (tied to store flyer cycles). Real-time within the flyer week. Same cadence as scraping. <span class="pill pill-green">Weekly + real-time</span></td>
+      </tr>
+      <tr>
+        <td class="col-dim">Client-side changes</td>
+        <td class="col-scrape">None — current <code>PriceScrapeWorker</code> architecture stays as-is. Store URL settings screen is already built. <span class="pill pill-blue">None</span></td>
+        <td class="col-flipp">Small — replace the store URL input in Settings with a postal code field. Everything else (WorkManager, BiteCoachApiService, PriceRepository) is unchanged. <span class="pill pill-blue">Minimal</span></td>
+      </tr>
+      <tr>
+        <td class="col-dim">Cost</td>
+        <td class="col-scrape">Cloud Function runtime cost scales with number of stores × frequency. Puppeteer/headless Chrome adds ~512 MB memory per invocation. <span class="pill pill-yellow">Medium–High</span></td>
+        <td class="col-flipp">One lightweight HTTP call per Cloud Function invocation. Negligible cost even on free tier. <span class="pill pill-green">Very low</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  
+  <h2>What Changes in the Codebase</h2>
+  <div class="arch-row">
+    <div class="arch-box">
+      <div class="arch-title scrape">🕷 Scraping — changes required</div>
+      <ul>
+        <li>Write Cloud Function <code>getDeals</code> <span>— one parser per store chain</span></li>
+        <li>Handle JS-rendered pages <span>— Puppeteer or Playwright in Cloud Function</span></li>
+        <li>Add proxy rotation <span>— or accept IP bans from Cloudflare</span></li>
+        <li>Normalize messy DOM text <span>— product names, price formats, units</span></li>
+        <li>Keep <code>StoreUrl</code> domain model + settings screen <span>— already built</span></li>
+        <li><code>PriceScrapeWorker</code> <span>— unchanged</span></li>
+        <li><code>BiteCoachApiService</code> <span>— unchanged</span></li>
+      </ul>
+    </div>
+    <div class="arch-box">
+      <div class="arch-title flipp">📋 Flipp — changes required</div>
+      <ul>
+        <li>Cloud Function <code>getDeals</code> <span>— one HTTP call to Flipp + JSON map</span></li>
+        <li>Add <code>postalCode</code> field to <code>User</code> domain model <span>— one line</span></li>
+        <li>Replace store URL input in <code>SettingsScreen</code> <span>— postal code field instead</span></li>
+        <li>Remove <code>StoreUrl</code> domain model <span>— no longer needed</span></li>
+        <li><code>PriceScrapeWorker</code> <span>— unchanged</span></li>
+        <li><code>BiteCoachApiService</code> <span>— unchanged</span></li>
+        <li><code>PriceRepository / PriceDeal</code> <span>— unchanged</span></li>
+      </ul>
+    </div>
+  </div>
+
+  
+  <h2>How the Flipp Endpoint Works</h2>
+  <div class="context-row">
+    <div class="ctx-box">
+      <div class="label">Request</div>
+      <div class="value" style="font-family:monospace;font-size:12px;line-height:1.8">
+        GET https://flipp.com/api/flyers<br />
+          ?locale=en-CA<br />
+          &amp;postal_code=H3B1A1<br />
+          &amp;show_storefronts=true<br /><br />
+        No authentication required.<br />
+        Returns JSON array of flyer objects.
+      </div>
+    </div>
+    <div class="ctx-box">
+      <div class="label">Response fields (per deal item)</div>
+      <div class="value" style="font-family:monospace;font-size:12px;line-height:1.8">
+        name           → product name<br />
+        current_price  → sale price<br />
+        original_price → regular price<br />
+        unit_type      → kg / each / L<br />
+        valid_from / valid_to<br />
+        merchant_name  → store chain<br />
+        category_name  → produce / dairy…<br />
+        image_url      → product thumbnail
+      </div>
+    </div>
+  </div>
+
+  
+  <h2>Risks Side-by-Side</h2>
+  <div class="impact-grid">
+    <div class="impact-box">
+      <div class="i-title">🕷 Scraping risks</div>
+      <ul>
+        <li>IP ban from Cloudflare within hours of first run</li>
+        <li>Legal cease-and-desist from Loblaws or Metro</li>
+        <li>Store redesign silently returns empty data</li>
+        <li>Puppeteer in Cloud Functions = ~$30–100/month on paid tier</li>
+        <li>GDPR/PIPEDA: scraping personal prices (loyalty cards) may be regulated</li>
+      </ul>
+    </div>
+    <div class="impact-box">
+      <div class="i-title">📋 Flipp risks</div>
+      <ul>
+        <li>Flipp could add auth to their internal endpoint (low probability)</li>
+        <li>ToS violation if Flipp objects to commercial use (not enforced historically)</li>
+        <li>Flipp could be acquired or shut down (business risk, not technical)</li>
+        <li>No SLA — endpoint could be slow during flyer launch day (Sunday)</li>
+        <li>Mitigation: apply for official Flipp Partner API as app grows</li>
+      </ul>
+    </div>
+  </div>
+
+  
+  <h2>Recommendation</h2>
+  <div class="rec">
+    <strong>Use the Flipp unofficial JSON now. Apply for the official Flipp Partner API when you reach scale.</strong>
+    <p>The Flipp approach gives you near-complete Canadian grocery coverage from day one with a single Cloud Function that is a fraction of the complexity of a scraper. The only code changes on the Android client are removing the store URL settings screen and adding a postal code field — the entire <code>PriceScrapeWorker → BiteCoachApiService → PriceRepository</code> pipeline is untouched.</p>
+    <p style="margin-top:8px">The ToS risk is real but low in practice. The upgrade path is clean: when BiteCoach has enough users to negotiate with Flipp, swap the unofficial endpoint URL for the official partner API key — zero other code changes required.</p>
+  </div>
+
+  <footer>Made with IBM Bob</footer>
+</div>
+</body>
+</html>

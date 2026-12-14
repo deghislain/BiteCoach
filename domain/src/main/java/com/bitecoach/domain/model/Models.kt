@@ -17,6 +17,21 @@ data class User(
     val illnesses: List<String> = emptyList(),
     val dietGoal: DietGoal      = DietGoal.EAT_HEALTHIER,
     val familyMembers: List<FamilyMember> = emptyList(),
+    /**
+     * Postal / ZIP code used to query the Flipp flyer API for nearby store flyers.
+     * Format varies by country: "H3B 1A1" (CA), "10001" (US), "75001" (FR), etc.
+     */
+    val postalCode: String       = "",
+    /**
+     * BCP-47 locale tag that controls both the Flipp API `locale` parameter and
+     * the currency / language of surfaced deals.
+     *
+     * Supported values today:  "en-CA", "fr-CA"
+     * Planned:                 "en-US", "en-GB", "fr-FR", "de-DE", "nl-NL", …
+     *
+     * Default is Canadian English so existing accounts are unaffected.
+     */
+    val locale: String           = "en-CA",
 )
 
 data class FamilyMember(
@@ -75,15 +90,6 @@ data class PriceDeal(
     val originalPrice: Double,
     val dealPrice: Double,
     val scrapedAt: Long        = System.currentTimeMillis(),
-)
-
-/** A store website the scraper should target for price deals. */
-data class StoreUrl(
-    val id: Long        = 0,
-    val userId: String,
-    val storeName: String,
-    val storeUrl: String,
-    val createdAt: Long = System.currentTimeMillis(),
 )
 
 /** Recommendation card surfaced to the user. */
