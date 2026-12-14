@@ -67,8 +67,11 @@ class SaveProfileUseCase @Inject constructor(
                 dietGoal      = dietGoal,
                 // ensure every member carries the correct userId (new rows have empty string)
                 familyMembers = familyMembers.map { it.copy(userId = userId) },
-                postalCode    = existing?.postalCode ?: "",
-                locale        = existing?.locale     ?: "en-CA",
+                postalCode      = existing?.postalCode      ?: "",
+                locale          = existing?.locale          ?: "en-CA",
+                scrapeDayOfWeek = existing?.scrapeDayOfWeek ?: 1,
+                scrapeHour      = existing?.scrapeHour      ?: 8,
+                scrapeMinute    = existing?.scrapeMinute    ?: 0,
             )
         )
     }

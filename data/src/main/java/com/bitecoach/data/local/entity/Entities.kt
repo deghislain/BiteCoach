@@ -30,6 +30,12 @@ data class UserEntity(
      * Defaults to "en-CA" so existing rows remain valid after migration.
      */
     val locale: String        = "en-CA",
+    /** ISO day-of-week (1=Mon … 7=Sun) for the weekly Flipp price check. */
+    val scrapeDayOfWeek: Int  = 1,
+    /** Hour (0–23) for the weekly price check. */
+    val scrapeHour: Int       = 8,
+    /** Minute (0, 15, 30, or 45) for the weekly price check. */
+    val scrapeMinute: Int     = 0,
 )
 
 // ─────────────────────────────────────────────────────────────────────────────

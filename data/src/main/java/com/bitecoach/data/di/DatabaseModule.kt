@@ -32,6 +32,7 @@ object DatabaseModule {
                 BiteCoachDatabase.MIGRATION_1_2,
                 BiteCoachDatabase.MIGRATION_2_3,
                 BiteCoachDatabase.MIGRATION_3_4,
+                BiteCoachDatabase.MIGRATION_4_5,
             )
             .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
 

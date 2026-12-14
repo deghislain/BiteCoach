@@ -71,6 +71,20 @@ class SettingsViewModel @Inject constructor(
             .map { it.locale }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "en-CA")
 
+    init {
+        // Pre-fill the schedule pickers from the persisted user record as soon as
+        // the ViewModel is created, so the UI reflects what was last saved.
+        viewModelScope.launch {
+            userRepository.getUser(userId).firstOrNull()?.let { user ->
+                _uiState.value = _uiState.value.copy(
+                    scrapeDay    = java.time.DayOfWeek.of(user.scrapeDayOfWeek),
+                    scrapeHour   = user.scrapeHour,
+                    scrapeMinute = user.scrapeMinute,
+                )
+            }
+        }
+    }
+
     fun logout() {
         viewModelScope.launch {
             logoutUseCase()
@@ -100,6 +114,27 @@ class SettingsViewModel @Inject constructor(
                 hour      = state.scrapeHour,
                 minute    = state.scrapeMinute,
             )
+            // Persist the chosen schedule so pickers survive restart.
+            viewModelScope.launch {
+                runCatching {
+                    val current = userRepository.getUser(userId).firstOrNull()
+                    val updated = current?.copy(
+                        scrapeDayOfWeek = state.scrapeDay.value,
+                        scrapeHour      = state.scrapeHour,
+                        scrapeMinute    = state.scrapeMinute,
+                    ) ?: User(
+                        id              = userId,
+                        email           = authRepository.currentUserEmail() ?: "",
+                        name            = "",
+                        age             = 0,
+                        weightKg        = 0.0,
+                        scrapeDayOfWeek = state.scrapeDay.value,
+                        scrapeHour      = state.scrapeHour,
+                        scrapeMinute    = state.scrapeMinute,
+                    )
+                    userRepository.saveUser(updated)
+                }
+            }
             _uiState.value = _uiState.value.copy(scheduleSuccess = true)
         } catch (e: Exception) {
             _uiState.value = _uiState.value.copy(scheduleError = "Could not schedule: ${e.message}")

@@ -22,28 +22,34 @@ private val json = Json { ignoreUnknownKeys = true }
 
 // ── User ──────────────────────────────────────────────────────────────────────
 fun UserEntity.toDomain(members: List<FamilyMemberEntity>) = User(
-    id            = userId,
-    email         = email,
-    name          = name,
-    age           = age,
-    weightKg      = weightKg,
-    illnesses     = illnesses.split(",").filter { it.isNotBlank() },
-    dietGoal      = DietGoal.valueOf(dietGoal),
-    familyMembers = members.map { it.toDomain() },
-    postalCode    = postalCode,
-    locale        = locale,
+    id              = userId,
+    email           = email,
+    name            = name,
+    age             = age,
+    weightKg        = weightKg,
+    illnesses       = illnesses.split(",").filter { it.isNotBlank() },
+    dietGoal        = DietGoal.valueOf(dietGoal),
+    familyMembers   = members.map { it.toDomain() },
+    postalCode      = postalCode,
+    locale          = locale,
+    scrapeDayOfWeek = scrapeDayOfWeek,
+    scrapeHour      = scrapeHour,
+    scrapeMinute    = scrapeMinute,
 )
 
 fun User.toEntity() = UserEntity(
-    userId     = id,
-    email      = email,
-    name       = name,
-    age        = age,
-    weightKg   = weightKg,
-    illnesses  = illnesses.joinToString(","),
-    dietGoal   = dietGoal.name,
-    postalCode = postalCode,
-    locale     = locale,
+    userId          = id,
+    email           = email,
+    name            = name,
+    age             = age,
+    weightKg        = weightKg,
+    illnesses       = illnesses.joinToString(","),
+    dietGoal        = dietGoal.name,
+    postalCode      = postalCode,
+    locale          = locale,
+    scrapeDayOfWeek = scrapeDayOfWeek,
+    scrapeHour      = scrapeHour,
+    scrapeMinute    = scrapeMinute,
 )
 
 // ── FamilyMember ──────────────────────────────────────────────────────────────

@@ -32,6 +32,15 @@ data class User(
      * Default is Canadian English so existing accounts are unaffected.
      */
     val locale: String           = "en-CA",
+    /**
+     * ISO day-of-week (1 = Monday … 7 = Sunday) for the weekly Flipp price check.
+     * Stored as Int so it's serialization-agnostic; mapped to [java.time.DayOfWeek] in the app layer.
+     */
+    val scrapeDayOfWeek: Int     = 1,   // Monday
+    /** Hour of day (0–23) for the weekly price check. */
+    val scrapeHour: Int          = 8,
+    /** Minute of hour (0, 15, 30, or 45) for the weekly price check. */
+    val scrapeMinute: Int        = 0,
 )
 
 data class FamilyMember(

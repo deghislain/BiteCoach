@@ -27,11 +27,17 @@ CREATE TABLE users (
     -- BCP-47 locale tag passed to the Flipp API locale parameter.
     -- e.g. "en-CA", "fr-CA", "en-US", "en-GB", "fr-FR", "de-DE", "nl-NL".
     -- Default "en-CA" keeps existing rows valid after the v3->v4 migration.
-    locale      TEXT    NOT NULL DEFAULT 'en-CA'
+    locale           TEXT    NOT NULL DEFAULT 'en-CA',
+    -- ISO day-of-week (1=Mon … 7=Sun) for the weekly Flipp price check (v4->v5).
+    scrape_day_of_week INTEGER NOT NULL DEFAULT 1,
+    -- Hour (0–23) for the weekly price check.
+    scrape_hour      INTEGER NOT NULL DEFAULT 8,
+    -- Minute (0, 15, 30, or 45) for the weekly price check.
+    scrape_minute    INTEGER NOT NULL DEFAULT 0
 );
 
 upsertUser:
-INSERT OR REPLACE INTO users VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+INSERT OR REPLACE INTO users VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 selectUser:
 SELECT * FROM users WHERE user_id = ?;

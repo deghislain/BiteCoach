@@ -31,7 +31,7 @@ import com.bitecoach.data.local.entity.UserEntity
         PriceDealEntity::class,
         ChatMessageEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 abstract class BiteCoachDatabase : RoomDatabase() {
@@ -105,6 +105,23 @@ abstract class BiteCoachDatabase : RoomDatabase() {
                 db.execSQL("DROP TABLE IF EXISTS `store_urls`")
                 db.execSQL("ALTER TABLE `users` ADD COLUMN `postalCode` TEXT NOT NULL DEFAULT ''")
                 db.execSQL("ALTER TABLE `users` ADD COLUMN `locale`     TEXT NOT NULL DEFAULT 'en-CA'")
+            }
+        }
+
+        /**
+         * Migrates from v4 → v5 (persisted price-check schedule):
+         *  - Adds `scrapeDayOfWeek` (1=Mon … 7=Sun, default 1).
+         *  - Adds `scrapeHour`      (0–23, default 8).
+         *  - Adds `scrapeMinute`    (0/15/30/45, default 0).
+         *
+         * Existing users will have their schedule initialised to Monday 08:00
+         * which matches the previous hard-coded default.
+         */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `users` ADD COLUMN `scrapeDayOfWeek` INTEGER NOT NULL DEFAULT 1")
+                db.execSQL("ALTER TABLE `users` ADD COLUMN `scrapeHour`      INTEGER NOT NULL DEFAULT 8")
+                db.execSQL("ALTER TABLE `users` ADD COLUMN `scrapeMinute`    INTEGER NOT NULL DEFAULT 0")
             }
         }
     }
